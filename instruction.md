@@ -161,3 +161,5 @@ All products share **Color: Pure White** and heavy-duty stitching using **100% c
   - Added `#header-terms-btn` ("Terms" pill on the left side of the navbar, visible at `≤1024px`) matching the right-side "Quotation" pill to smoothly scroll to `#terms-sidebar` with `scroll-margin-top` offset below the fixed navbar.
 - **2026-12-13 (Horizontal Logo Sizing):**
   - Updated `styles.css` for the updated `600×225` horizontal `assets/logo.png` lockup (`--header-h: 89px` / `.brand-logo` `68px` on desktop; `--header-h: 69px` / `.brand-logo` `48px` with `grid-template-columns: auto 1fr auto` on mobile `≤640px`).
+- **2026-12-13 (Social Share & SEO Meta Tags):**
+  - Added SEO meta tags, Open Graph (`og:*` for WhatsApp/LinkedIn/Facebook), Twitter/X `summary_large_image` card, `apple-touch-icon`, and Schema.org JSON-LD in `index.html` using `https://dhyanivj.github.io/roost/` and `assets/banner-linen.jpg` (`1344×756`). Update those URLs if hosting on a custom domain.
