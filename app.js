@@ -183,8 +183,8 @@ const CATALOG = {
     name: "Bedsheet",
     title: "Hotel Cotton Bedsheet",
     sku: "ROOST-BS-100",
-    image: "assets/bedsheet.jpg",
-    imageAlt: "Pure white 100% cotton hotel bedsheet",
+    image: "assets/white-bedsheet.jpg",
+    imageAlt: "Pure white plain 100% cotton hotel bedsheet",
     stitching: 'Heavy duty 4-sided 1" stitched with 100% cotton thread  ',
     threadLabel: "Thread Count",
     styleLabel: "Style",
@@ -196,8 +196,18 @@ const CATALOG = {
       { label: "400 TC (100% Cotton)", multiplier: 1.54 }
     ],
     styles: [
-      { label: "Plain", multiplier: 1.0 },
-      { label: "1cm Satin Stripe", multiplier: 1.08 }
+      {
+        label: "Plain",
+        multiplier: 1.0,
+        image: "assets/white-bedsheet.jpg",
+        imageAlt: "Pure white plain 100% cotton hotel bedsheet"
+      },
+      {
+        label: "1cm Satin Stripe",
+        multiplier: 1.08,
+        image: "assets/stripe-bedsheet.jpg",
+        imageAlt: "Pure white 1cm satin stripe 100% cotton hotel bedsheet"
+      }
     ],
     sizes: [
       { name: "Super King", dims: '108" × 108"', basePrice: 890 },
@@ -272,7 +282,6 @@ const CATALOG = {
     defaultQty: 50,
     threads: [
       { label: "210 TC (100% Cotton)", multiplier: 1.0 },
-      { label: "240 TC (100% Cotton)", multiplier: 1.12 },
       { label: "300 TC (100% Cotton)", multiplier: 1.28 },
       { label: "400 TC (100% Cotton)", multiplier: 1.54 }
     ],
@@ -354,9 +363,12 @@ const costTotal = document.getElementById("cost-total");
 const costShippingNote = document.getElementById("cost-shipping-note");
 const whatsappBtn = document.getElementById("whatsapp-btn");
 const addQuoteBtn = document.getElementById("add-quote-btn");
+const singlePdfBtn = document.getElementById("single-pdf-btn");
 
 const headerQuoteBtn = document.getElementById("header-quote-btn");
+const headerTermsBtn = document.getElementById("header-terms-btn");
 const headerQuoteCount = document.getElementById("header-quote-count");
+const termsSidebar = document.getElementById("terms-sidebar");
 const quoteSection = document.getElementById("quote-section");
 const quoteEmpty = document.getElementById("quote-empty");
 const quoteFilled = document.getElementById("quote-filled");
@@ -370,6 +382,7 @@ const bagAdjVal = document.getElementById("bag-adj-val");
 const bagGst = document.getElementById("bag-gst");
 const bagTotal = document.getElementById("bag-total");
 const bagWhatsappBtn = document.getElementById("bag-whatsapp-btn");
+const bagPdfBtn = document.getElementById("bag-pdf-btn");
 const toastEl = document.getElementById("toast");
 
 // Helpers
@@ -556,6 +569,17 @@ function getCurrentSelection() {
 
 function updateConfiguratorCost() {
   const sel = getCurrentSelection();
+  const cat = CATALOG[activeCategory];
+  const styleObj = cat.styles[Number(selectStyle.value) || 0];
+
+  // Switch product photo when style provides a dedicated image (e.g. Plain vs 1cm Satin Stripe bedsheet)
+  const targetImage = (styleObj && styleObj.image) || cat.image;
+  const targetAlt = (styleObj && styleObj.imageAlt) || cat.imageAlt;
+  if (!productImage.getAttribute("src") || productImage.getAttribute("src") !== targetImage) {
+    productImage.src = targetImage;
+  }
+  productImage.alt = targetAlt;
+  productImage.classList.toggle("bed-shot", activeCategory === "bedsheet");
 
   // Update photo metadata strip
   photoSizeLabel.textContent = sel.sizeDims;
@@ -692,6 +716,7 @@ languageSelect.addEventListener("change", (e) => {
 categoryTabs.forEach((tab) => {
   tab.addEventListener("click", () => {
     loadCategory(tab.dataset.category);
+    tab.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
   });
 });
 
@@ -772,9 +797,346 @@ clearQuoteBtn.addEventListener("click", () => {
   showToast("Quotation list cleared");
 });
 
-headerQuoteBtn.addEventListener("click", () => {
-  quoteSection.scrollIntoView({ behavior: "smooth" });
+function formatPdfRs(amount) {
+  return "Rs. " + Math.round(amount).toLocaleString("en-IN");
+}
+
+function sanitizePdfText(value) {
+  return String(value || "")
+    .replace(/₹/g, "Rs. ")
+    .replace(/×/g, "x")
+    .replace(/·/g, "-")
+    .replace(/≥/g, ">=")
+    .replace(/≤/g, "<=")
+    .replace(/″/g, '"')
+    .replace(/[–—]/g, "-")
+    .replace(/[^\x20-\x7E]/g, "");
+}
+
+function buildQuoteStamp() {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
+}
+
+function openPrintFallback(items, summary) {
+  const win = window.open("", "_blank", "width=900,height=700");
+  if (!win) {
+    showToast("Popup blocked — please allow popups to save PDF");
+    return;
+  }
+  const rows = items
+    .map(
+      (item, idx) => `
+      <tr>
+        <td>${idx + 1}</td>
+        <td><strong>${item.categoryName}</strong></td>
+        <td>${item.threadLabel.split(" (")[0]} · ${item.styleLabel}</td>
+        <td>${item.sizeName} (${item.sizeDims})</td>
+        <td style="text-align:right">${item.qty}</td>
+        <td style="text-align:right">${formatINR(item.unitRate)}</td>
+        <td style="text-align:right"><strong>${formatINR(item.unitRate * item.qty)}</strong></td>
+      </tr>`
+    )
+    .join("");
+
+  const adjSign = summary.tier.adjustment > 0 ? "+" : summary.tier.adjustment < 0 ? "-" : "";
+  const adjDisplay = summary.tier.adjustment === 0 ? "₹0" : `${adjSign}${formatINR(Math.abs(summary.tier.adjustment))}`;
+
+  win.document.write(`<!DOCTYPE html>
+  <html><head><meta charset="UTF-8"><title>${summary.filename}</title>
+  <style>
+    body{font-family:Inter,Arial,sans-serif;color:#000;margin:36px;font-size:13px;line-height:1.5}
+    .head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:14px;margin-bottom:20px}
+    .brand{font-size:22px;font-weight:700;letter-spacing:0.14em}
+    .sub{font-size:11px;color:#555;margin-top:4px}
+    .meta{text-align:right;font-size:12px;color:#333}
+    table{width:100%;border-collapse:collapse;margin:16px 0 22px}
+    th,td{border:1px solid #ddd;padding:9px 10px;text-align:left}
+    th{background:#f5f5f5;font-size:11px;text-transform:uppercase;letter-spacing:0.05em}
+    .totals{width:340px;margin-left:auto;border:1px solid #000;padding:14px 16px;background:#fafafa}
+    .line{display:flex;justify-content:space-between;margin-bottom:6px}
+    .grand{border-top:1px solid #000;padding-top:8px;margin-top:8px;font-weight:700;font-size:15px}
+    .terms{margin-top:26px;padding-top:12px;border-top:1px solid #ddd;font-size:11.5px;color:#444}
+  </style></head><body>
+    <div class="head">
+      <div>
+        <div class="brand">ROOST</div>
+        <div class="sub">HOTEL LUXURY BY HOUSE OF OWLET · PURE WHITE 100% COTTON</div>
+      </div>
+      <div class="meta">
+        <div><strong>Quotation Ref:</strong> ${summary.ref}</div>
+        <div><strong>Date:</strong> ${summary.dateStr}</div>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>#</th><th>Item</th><th>Specification</th><th>Size</th><th style="text-align:right">Qty</th><th style="text-align:right">Unit Rate</th><th style="text-align:right">Base Amount</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="totals">
+      <div class="line"><span>Combined Base Subtotal</span><span>${formatINR(summary.baseSubtotal)}</span></div>
+      <div class="line"><span>${summary.tier.adjLabel}</span><span>${adjDisplay}</span></div>
+      <div class="line"><span>GST (+5%)</span><span>${formatINR(summary.gst)}</span></div>
+      <div class="line grand"><span>Grand Total</span><span>${formatINR(summary.grandTotal)}</span></div>
+      <div class="sub" style="margin-top:6px">${summary.tier.shipping}</div>
+    </div>
+    <div class="terms">
+      <strong>Terms Summary:</strong> MOV ₹50,000/- · 3% Off ≥ ₹1,00,000/- · 5% Off ≥ ₹3,00,000/- (shipping on customer) · Sampling &lt; ₹50,000/-: +15% premium &amp; free shipping · 5% GST extra.
+    </div>
+    <script>window.onload=function(){window.print();};</script>
+  </body></html>`);
+  win.document.close();
+}
+
+function downloadQuotationPdf(items, modeLabel) {
+  if (!items || items.length === 0) {
+    showToast("Add at least one item to download a quotation PDF");
+    return;
+  }
+
+  let baseSubtotal = 0;
+  items.forEach((item) => {
+    baseSubtotal += item.unitRate * item.qty;
+  });
+
+  const tier = calculateTier(baseSubtotal);
+  const gst = tier.adjustedSubtotal * 0.05;
+  const grandTotal = tier.adjustedSubtotal + gst;
+  const stamp = buildQuoteStamp();
+  const ref = `ROOST-QT-${stamp}`;
+  const dateStr = new Date().toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric"
+  });
+  const filename = `${ref}.pdf`;
+
+  const summary = { baseSubtotal, tier, gst, grandTotal, ref, dateStr, filename };
+
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    openPrintFallback(items, summary);
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "pt", format: "a4" });
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const margin = 40;
+  const contentW = pageW - margin * 2;
+  let y = 44;
+
+  // Header (Left: Brand, Right: Quote Ref & Date)
+  doc.setTextColor(0, 0, 0);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(20);
+  doc.text("ROOST", margin, y);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(80, 80, 80);
+  doc.text("HOTEL LUXURY BY HOUSE OF OWLET", margin, y + 14);
+  doc.setFontSize(8);
+  doc.setTextColor(110, 110, 110);
+  doc.text("Pure White 100% Cotton Hospitality Linen", margin, y + 25);
+
+  doc.setTextColor(0, 0, 0);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10.5);
+  doc.text("WHOLESALE QUOTATION", pageW - margin, y, { align: "right" });
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(80, 80, 80);
+  doc.text(`Ref: ${ref}`, pageW - margin, y + 14, { align: "right" });
+  doc.text(`Date: ${dateStr}`, pageW - margin, y + 25, { align: "right" });
+
+  y += 36;
+  doc.setDrawColor(0, 0, 0);
+  doc.setLineWidth(1.2);
+  doc.line(margin, y, pageW - margin, y);
+  y += 14;
+
+  // Structured 2-row Metadata Card
+  doc.setFillColor(250, 250, 250);
+  doc.rect(margin, y, contentW, 40, "F");
+  doc.setDrawColor(225, 225, 225);
+  doc.setLineWidth(0.6);
+  doc.rect(margin, y, contentW, 40);
+
+  const metaLeftX = margin + 12;
+  const metaRightX = pageW - margin - 12;
+  doc.setFontSize(8.5);
+  doc.setTextColor(0, 0, 0);
+  doc.setFont("helvetica", "bold");
+  doc.text(`Quote Type: ${sanitizePdfText(modeLabel)}`, metaLeftX, y + 15);
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(70, 70, 70);
+  doc.text("Color: Pure White (100% Cotton)", metaLeftX, y + 29);
+
+  doc.setTextColor(0, 0, 0);
+  doc.setFont("helvetica", "bold");
+  doc.text(`Tier: ${sanitizePdfText(tier.badge)}`, metaRightX, y + 15, { align: "right" });
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(70, 70, 70);
+  doc.text(sanitizePdfText(tier.shipping), metaRightX, y + 29, { align: "right" });
+
+  y += 54;
+
+  // Table Header
+  const cols = {
+    num: margin + 8,
+    item: margin + 28,
+    spec: margin + 112,
+    size: margin + 234,
+    qty: margin + 374,
+    rate: margin + 438,
+    amt: pageW - margin - 8
+  };
+
+  doc.setFillColor(245, 245, 245);
+  doc.rect(margin, y, contentW, 24, "F");
+  doc.setDrawColor(210, 210, 210);
+  doc.setLineWidth(0.6);
+  doc.rect(margin, y, contentW, 24);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.8);
+  doc.setTextColor(60, 60, 60);
+  const thY = y + 15;
+  doc.text("#", cols.num, thY);
+  doc.text("ITEM", cols.item, thY);
+  doc.text("SPECIFICATION", cols.spec, thY);
+  doc.text("SIZE", cols.size, thY);
+  doc.text("QTY", cols.qty, thY, { align: "right" });
+  doc.text("UNIT RATE", cols.rate, thY, { align: "right" });
+  doc.text("BASE AMOUNT", cols.amt, thY, { align: "right" });
+  y += 24;
+
+  // Table Rows
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(0, 0, 0);
+
+  items.forEach((item, idx) => {
+    const specText = sanitizePdfText(`${item.threadLabel.split(" (")[0]} - ${item.styleLabel}`);
+    const sizeText = sanitizePdfText(`${item.sizeName} (${item.sizeDims})`);
+    const specLines = doc.splitTextToSize(specText, 114);
+    const sizeLines = doc.splitTextToSize(sizeText, 114);
+    const rowLines = Math.max(specLines.length, sizeLines.length, 1);
+    const rowH = rowLines * 11 + 13;
+
+    if (y + rowH > pageH - 170) {
+      doc.addPage();
+      y = 44;
+    }
+
+    doc.setDrawColor(230, 230, 230);
+    doc.rect(margin, y, contentW, rowH);
+
+    const textY = y + 15;
+    doc.text(String(idx + 1), cols.num, textY);
+    doc.setFont("helvetica", "bold");
+    doc.text(sanitizePdfText(item.categoryName), cols.item, textY);
+    doc.setFont("helvetica", "normal");
+    doc.text(specLines, cols.spec, textY);
+    doc.text(sizeLines, cols.size, textY);
+    doc.text(String(item.qty), cols.qty, textY, { align: "right" });
+    doc.text(formatPdfRs(item.unitRate), cols.rate, textY, { align: "right" });
+    doc.setFont("helvetica", "bold");
+    doc.text(formatPdfRs(item.unitRate * item.qty), cols.amt, textY, { align: "right" });
+    doc.setFont("helvetica", "normal");
+
+    y += rowH;
+  });
+
+  y += 18;
+  if (y > pageH - 160) {
+    doc.addPage();
+    y = 44;
+  }
+
+  // Totals Box
+  const boxW = 268;
+  const boxX = pageW - margin - boxW;
+  const boxH = 104;
+  doc.setFillColor(250, 250, 250);
+  doc.rect(boxX, y, boxW, boxH, "F");
+  doc.setDrawColor(0, 0, 0);
+  doc.setLineWidth(0.9);
+  doc.rect(boxX, y, boxW, boxH);
+
+  const lx = boxX + 12;
+  const rx = boxX + boxW - 12;
+  let ty = y + 18;
+
+  doc.setFontSize(8.5);
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(40, 40, 40);
+  doc.text("Base Subtotal", lx, ty);
+  doc.text(formatPdfRs(baseSubtotal), rx, ty, { align: "right" });
+
+  ty += 16;
+  const adjPrefix = tier.adjustment > 0 ? "+" : tier.adjustment < 0 ? "-" : "";
+  const adjStr = tier.adjustment === 0 ? "Rs. 0" : `${adjPrefix}${formatPdfRs(Math.abs(tier.adjustment))}`;
+  doc.text(sanitizePdfText(tier.adjLabel), lx, ty);
+  doc.text(adjStr, rx, ty, { align: "right" });
+
+  ty += 16;
+  doc.text("GST (+5%)", lx, ty);
+  doc.text(formatPdfRs(gst), rx, ty, { align: "right" });
+
+  ty += 10;
+  doc.setDrawColor(200, 200, 200);
+  doc.line(lx, ty, rx, ty);
+
+  ty += 16;
+  doc.setTextColor(0, 0, 0);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10);
+  doc.text("Grand Total (incl. 5% GST)", lx, ty);
+  doc.text(formatPdfRs(grandTotal), rx, ty, { align: "right" });
+
+  ty += 14;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  doc.setTextColor(80, 80, 80);
+  doc.text(sanitizePdfText(tier.shipping), lx, ty);
+
+  // Footer Terms
+  const footerY = y + boxH + 24;
+  doc.setDrawColor(225, 225, 225);
+  doc.setLineWidth(0.5);
+  doc.line(margin, footerY, pageW - margin, footerY);
+  doc.setFontSize(8);
+  doc.setTextColor(90, 90, 90);
+  const termsSummary = doc.splitTextToSize(
+    "Terms Summary: MOV Rs. 50,000/- | Additional 3% Off >= Rs. 1,00,000/- | Additional 5% Off >= Rs. 3,00,000/- (shipping on customer). Sampling or orders below Rs. 50,000/- carry a 15% premium with shipping borne by Roost. All quoted rates exclude 5% GST until added above.",
+    contentW
+  );
+  doc.text(termsSummary, margin, footerY + 14);
+
+  doc.save(filename);
+  showToast(`Downloaded ${filename}`);
+}
+
+singlePdfBtn.addEventListener("click", () => {
+  const sel = getCurrentSelection();
+  downloadQuotationPdf([sel], `Single Item (${sel.categoryName})`);
 });
+
+bagPdfBtn.addEventListener("click", () => {
+  downloadQuotationPdf(quoteBag, `Combined Quotation (${quoteBag.length} items)`);
+});
+
+headerQuoteBtn.addEventListener("click", () => {
+  quoteSection.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+if (headerTermsBtn && termsSidebar) {
+  headerTermsBtn.addEventListener("click", () => {
+    termsSidebar.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
 
 // Initialize on load (Hindi Terms + Bedsheet open by default)
 renderRegionalTerms("hi");

@@ -27,7 +27,9 @@
 | `instruction.md` | Living project documentation & knowledge base for agents. |
 | `assets/logo.png` | Official Roost (*Hotel Luxury by House of Owlet*) logo used in the centered header and page favicon. |
 | `assets/banner-linen.jpg` | Hero banner photograph (16:9 minimalist pure white hotel bed). |
-| `assets/bedsheet.jpg` | Studio product photo for **Bedsheet**. |
+| `assets/white-bedsheet.jpg` | Real studio bedroom photo for **Bedsheet** (`Plain` style, default category image). |
+| `assets/stripe-bedsheet.jpg` | Real studio bedroom photo for **Bedsheet** (`1cm Satin Stripe` style, switches dynamically on Style selection). |
+| `assets/bedsheet.jpg` | Earlier generated bedsheet stack photo (kept in `assets/`). |
 | `assets/pillow-cover.jpg` | Studio product photo for **Pillow Cover**. |
 | `assets/duvet.jpg` | Studio product photo for **Comforter / Duvet**. |
 | `assets/duvet-cover.jpg` | Studio product photo for **Duvet Cover**. |
@@ -137,3 +139,25 @@ All products share **Color: Pure White** and heavy-duty stitching using **100% c
   - Increased `.brand-logo` in `styles.css` to `120px` height on desktop (`84px` on mobile) and changed `.site-header` to `position: relative` so the large centered logo doesn't obscure content while scrolling.
 - **2026-12-13 (Git Repository):**
   - Initialized Git repository on `main`, connected `origin` to `https://github.com/dhyanivj/roost.git`, and pushed the project files.
+- **2026-12-13 (Bedsheet Plain & Stripe Photos):**
+  - Wired `assets/white-bedsheet.jpg` as the default Bedsheet thumbnail & `Plain` configurator image, and `assets/stripe-bedsheet.jpg` to switch dynamically in `updateConfiguratorCost()` when `1cm Satin Stripe` is selected (`index.html`, `styles.css`, `app.js`). Applied `object-position: center 72%` framing via `.bed-shot` and `.cat-tab[data-category="bedsheet"]`.
+- **2026-12-13 (Pure White Checked Swatch):**
+  - Replaced the empty `.swatch-white` circle in `index.html` and `styles.css` with a solid black filled circle containing a white SVG checkmark (`✓`) next to **Pure White**.
+- **2026-12-13 (Full-Width Layout, Fixed Navbar, Reordered Sections & Terms Header):**
+  - Restored white SVG tick inside `.swatch-white` in `index.html`.
+  - Made `.site-header` `position: fixed` (`92px` desktop / `64px` mobile logo height) and removed `max-width: 1200px` caps across `.header-inner`, `.page-container`, and `.footer-inner` for a full-width edge-to-edge layout (`32px` desktop / `16px` mobile side padding).
+  - Reordered `<main class="page-container">` so the 5 category switching cards + configurator/calculation (`.catalog-section`) and Quotation List (`.quote-section`) appear directly below the fixed navbar, followed by the Hero Banner/Policy Grid and Terms & Conditions.
+  - Moved the **Terms & Conditions** heading into the left column header above **English / EN**, and placed the **LOCALES** dropdown row at the top of the right column above the regional title and translated terms.
+- **2026-12-13 (Fixed Left Sidebar for Terms & Conditions):**
+  - Moved Terms & Conditions (both **English / EN** and **LOCALES** regional switcher) into a fixed left sidebar (`.terms-sidebar`, `360px` desktop / `310px` at `≤1240px`, scrollable internally) pinned below the fixed navbar, with `.main-shell` occupying the remaining full width on the right (`calc(100% - var(--sidebar-w))`). On screens `≤1024px`, the sidebar stacks cleanly below the main configurator.
+- **2026-12-13 (Mobile Terms Placement & Quotation PDF Download):**
+  - Updated `@media (max-width: 1024px)` in `styles.css` using `display: contents` on `.main-shell` / `.page-container` and explicit flex `order` so **Terms & Conditions** (`.terms-sidebar`) renders directly below the **Quotation List** (`.quote-section`) and above the Hero Banner on mobile/tablet screens.
+  - Added PDF quotation export (`downloadQuotationPdf` in `app.js` using `jsPDF` CDN with an automatic printable-window fallback when offline) for both a **single configured item** (`#single-pdf-btn` "Download PDF") and the **full Quotation List** (`#bag-pdf-btn` "Download Quotation PDF").
+- **2026-12-13 (PDF Layout & Font Encoding Fix):**
+  - Added `sanitizePdfText()` in `app.js` to normalize non-WinAnsi characters (`₹` -> `Rs.`, `×` -> `x`, `·` -> `-`) so `jsPDF` Helvetica never triggers broken character-spacing or right-edge overflow.
+  - Separated header lines cleanly, placed Quote Type / Color / Tier / Shipping inside a structured 2-row metadata card, and widened the `SIZE` table column so dimensions like `Super King (108" x 108")` fit cleanly on one line.
+- **2026-12-13 (Mobile Scrollable Category Cards & Terms Navbar Button):**
+  - Converted `.category-tabs` on screens `≤960px` into a horizontal snap-scrollable row with compact `148px` (`156px` tablet) preview cards so the configurator appears immediately below on mobile.
+  - Added `#header-terms-btn` ("Terms" pill on the left side of the navbar, visible at `≤1024px`) matching the right-side "Quotation" pill to smoothly scroll to `#terms-sidebar` with `scroll-margin-top` offset below the fixed navbar.
+- **2026-12-13 (Horizontal Logo Sizing):**
+  - Updated `styles.css` for the updated `600×225` horizontal `assets/logo.png` lockup (`--header-h: 89px` / `.brand-logo` `68px` on desktop; `--header-h: 69px` / `.brand-logo` `48px` with `grid-template-columns: auto 1fr auto` on mobile `≤640px`).

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ROOST — Pure White Hotel Linen &amp; Wholesale Bedding</title>
+  <title>ROOST - Hotel Luxury by House of Owlet — Pure White Hotel Linen &amp; Wholesale Bedding</title>
   <link rel="icon" type="image/png" href="assets/logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -19,6 +19,9 @@
     <div class="header-inner">
       <div class="header-side header-left">
         <span class="mono-tag">HOSPITALITY B2B</span>
+        <button type="button" id="header-terms-btn" class="quote-pill header-terms-pill" aria-label="Jump to Terms and Conditions">
+          <span>Terms</span>
+        </button>
       </div>
 
       <a href="#" class="logo-lockup" aria-label="Roost — Hotel Luxury by House of Owlet">
@@ -34,84 +37,18 @@
     </div>
   </header>
 
-  <main class="page-container">
-    <!-- Hero Banner -->
-    <section class="hero-section" aria-label="Roost Hotel Linen Banner">
-      <div class="hero-banner-card">
-        <div class="hero-media">
-          <img
-            src="assets/banner-linen.jpg"
-            alt="Roost pure white 100% cotton hotel bedding"
-            class="hero-image"
-          />
-          <div class="hero-overlay-badge">
-            <span class="dot-indicator"></span>
-            <span>PURE WHITE · 100% COTTON HOSPITALITY LINEN</span>
-          </div>
-        </div>
-
-        <div class="hero-copy-bar">
-          <div class="hero-title-block">
-            <p class="eyebrow">DIRECT MILL-TO-HOTEL SUPPLY</p>
-            <h1>Pure White Hotel Linen, Built for Commercial Laundering.</h1>
-          </div>
-          <p class="hero-sub">
-            Heavy-duty 4-sided 1&Prime; stitched with 100% cotton thread  .
-            Configure bedsheets, pillow covers, duvets, and pillows for instant wholesale pricing.
-          </p>
-        </div>
-      </div>
-
-      <!-- Order Value & Pricing Policy Grid (from reference sheet) -->
-      <div class="policy-grid" aria-label="Order Value &amp; Pricing Tiers">
-        <div class="policy-card">
-          <div class="policy-card-head">
-            <span class="policy-badge">WHOLESALE TIERS</span>
-            <span class="policy-shipping">Shipping will be on customer</span>
-          </div>
-          <div class="tier-rows">
-            <div class="tier-row">
-              <span class="tier-label">Minimum Order Value</span>
-              <span class="tier-value mono">₹50,000/-</span>
-            </div>
-            <div class="tier-row">
-              <span class="tier-label">Additional <strong>3% Off</strong></span>
-              <span class="tier-value mono">₹1,00,000/-</span>
-            </div>
-            <div class="tier-row">
-              <span class="tier-label">Additional <strong>5% Off</strong></span>
-              <span class="tier-value mono">₹3,00,000/-</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="policy-card policy-card-sampling">
-          <div class="policy-card-head">
-            <span class="policy-badge policy-badge-outline">SAMPLING &amp; SMALL ORDERS</span>
-            <span class="policy-shipping strong">Shipping will be on us</span>
-          </div>
-          <div class="sampling-copy">
-            <p class="sampling-headline">For sampling or orders below <strong>₹50,000/-</strong></p>
-            <p class="sampling-detail">
-              Customer will be paying <span class="mono-highlight">15% premium extra</span> on unit rates.
-              Doorstep delivery shipping is completely covered by Roost.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Bilingual Terms & Conditions -->
-    <section class="terms-section" aria-label="Terms and Conditions">
-      <div class="section-header-bar">
+  <div class="app-layout">
+    <!-- Fixed Left Sidebar: Terms & Conditions -->
+    <aside id="terms-sidebar" class="terms-sidebar" aria-label="Terms and Conditions">
+      <div class="terms-sidebar-head">
         <h2>Terms &amp; Conditions</h2>
         <span class="mono-tag">COMMERCIAL POLICY</span>
       </div>
 
-      <div class="terms-split">
-        <!-- Left: English -->
-        <article class="terms-column">
-          <div class="terms-col-header">
+      <div class="terms-sidebar-body">
+        <!-- English (EN) -->
+        <section class="terms-block" aria-label="English Terms and Conditions">
+          <div class="terms-block-header">
             <h3>English</h3>
             <span class="lang-pill">EN</span>
           </div>
@@ -135,12 +72,12 @@
               <strong>Specification &amp; Stitching:</strong> Pure white 100% cotton hotel linen with heavy-duty 4-sided 1&Prime; stitching using 100% cotton thread  .
             </li>
           </ol>
-        </article>
+        </section>
 
-        <!-- Right: Hindi + Indian Language Selector -->
-        <article class="terms-column terms-column-regional">
-          <div class="terms-col-header">
-            <h3 id="regional-terms-title">नियम एवं शर्तें</h3>
+        <!-- Locales (Hindi / Regional) -->
+        <section class="terms-block terms-block-regional" aria-label="Regional Terms and Conditions">
+          <div class="terms-block-header">
+            <span class="mono-tag">LOCALES</span>
             <div class="select-wrap select-wrap-compact">
               <label for="language-select" class="sr-only">Select Indian Language</label>
               <select id="language-select" class="vercel-select" aria-label="Select Indian language for Terms and Conditions">
@@ -153,17 +90,21 @@
               </select>
             </div>
           </div>
+          <h3 id="regional-terms-title" class="regional-heading">नियम एवं शर्तें</h3>
           <ol class="terms-list" id="terms-regional"></ol>
-        </article>
+        </section>
       </div>
-    </section>
+    </aside>
 
-    <!-- Category Tabs + Product Configurator -->
+    <!-- Full-Width Right Workspace -->
+    <div class="main-shell">
+      <main class="page-container">
+    <!-- Category Tabs + Product Configurator (Below Fixed Nav) -->
     <section class="catalog-section" aria-label="Product Configurator">
       <div class="category-tabs" role="tablist" aria-label="Hotel Linen Categories">
         <button type="button" class="cat-tab active" role="tab" aria-selected="true" data-category="bedsheet">
           <div class="cat-card-thumb">
-            <img src="assets/bedsheet.jpg" alt="Pure white hotel bedsheet" />
+            <img src="assets/white-bedsheet.jpg" alt="Pure white hotel bedsheet" />
           </div>
           <div class="cat-card-body">
             <span class="cat-card-title">Bedsheet</span>
@@ -220,8 +161,9 @@
             <span class="photo-tag">PURE WHITE · 100% COTTON</span>
             <img
               id="product-image"
-              src="assets/bedsheet.jpg"
-              alt="Pure white hotel cotton bedsheet"
+              class="bed-shot"
+              src="assets/white-bedsheet.jpg"
+              alt="Pure white plain 100% cotton hotel bedsheet"
             />
           </div>
 
@@ -262,7 +204,11 @@
             <div class="fixed-spec-row">
               <span class="spec-label">Color</span>
               <span class="spec-value">
-                <span class="swatch-white" aria-hidden="true"></span>
+                <span class="swatch-white" aria-hidden="true">
+                  <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
+                    <path d="M2.2 6.3L4.8 8.9L9.8 3.3" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
                 Pure White
               </span>
             </div>
@@ -353,7 +299,7 @@
             </div>
 
             <!-- Actions -->
-            <div class="form-actions">
+            <div class="form-actions form-actions-three">
               <button type="button" id="add-quote-btn" class="btn btn-secondary">
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                   <path d="M8 3V13M3 8H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
@@ -361,12 +307,19 @@
                 <span>Add for Quotation</span>
               </button>
 
+              <button type="button" id="single-pdf-btn" class="btn btn-secondary">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M8 2.5V10M8 10L5 7M8 10L11 7M3 13H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Download PDF</span>
+              </button>
+
               <a
                 href="#"
                 id="whatsapp-btn"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="btn btn-primary"
+                class="btn btn-primary btn-whatsapp-wide"
               >
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path
@@ -444,15 +397,90 @@
               <span class="mono" id="bag-total">₹0</span>
             </div>
 
-            <a
-              href="#"
-              id="bag-whatsapp-btn"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn btn-primary btn-full"
-            >
-              <span>Talk to Agent with Full Quotation on WhatsApp</span>
-            </a>
+            <div class="bag-actions-stack">
+              <button type="button" id="bag-pdf-btn" class="btn btn-secondary btn-full">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M8 2.5V10M8 10L5 7M8 10L11 7M3 13H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Download Quotation PDF</span>
+              </button>
+
+              <a
+                href="#"
+                id="bag-whatsapp-btn"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-primary btn-full"
+              >
+                <span>Talk to Agent with Full Quotation on WhatsApp</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hero Banner & Pricing Policy -->
+    <section class="hero-section" aria-label="Roost Hotel Linen Banner">
+      <div class="hero-banner-card">
+        <div class="hero-media">
+          <img
+            src="assets/banner-linen.jpg"
+            alt="Roost pure white 100% cotton hotel bedding"
+            class="hero-image"
+          />
+          <div class="hero-overlay-badge">
+            <span class="dot-indicator"></span>
+            <span>PURE WHITE · 100% COTTON HOSPITALITY LINEN</span>
+          </div>
+        </div>
+
+        <div class="hero-copy-bar">
+          <div class="hero-title-block">
+            <p class="eyebrow">DIRECT MILL-TO-HOTEL SUPPLY</p>
+            <h1>Pure White Hotel Linen, Built for Commercial Laundering.</h1>
+          </div>
+          <p class="hero-sub">
+            Heavy-duty 4-sided 1&Prime; stitched with 100% cotton thread  .
+            Configure bedsheets, pillow covers, duvets, and pillows for instant wholesale pricing.
+          </p>
+        </div>
+      </div>
+
+      <!-- Order Value & Pricing Policy Grid (from reference sheet) -->
+      <div class="policy-grid" aria-label="Order Value &amp; Pricing Tiers">
+        <div class="policy-card">
+          <div class="policy-card-head">
+            <span class="policy-badge">WHOLESALE TIERS</span>
+            <span class="policy-shipping">Shipping will be on customer</span>
+          </div>
+          <div class="tier-rows">
+            <div class="tier-row">
+              <span class="tier-label">Minimum Order Value</span>
+              <span class="tier-value mono">₹50,000/-</span>
+            </div>
+            <div class="tier-row">
+              <span class="tier-label">Additional <strong>3% Off</strong></span>
+              <span class="tier-value mono">₹1,00,000/-</span>
+            </div>
+            <div class="tier-row">
+              <span class="tier-label">Additional <strong>5% Off</strong></span>
+              <span class="tier-value mono">₹3,00,000/-</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="policy-card policy-card-sampling">
+          <div class="policy-card-head">
+            <span class="policy-badge policy-badge-outline">SAMPLING &amp; SMALL ORDERS</span>
+            <span class="policy-shipping strong">Shipping will be on us</span>
+          </div>
+          <div class="sampling-copy">
+            <p class="sampling-headline">For sampling or orders below <strong>₹50,000/-</strong></p>
+            <p class="sampling-detail">
+              Customer will be paying <span class="mono-highlight">15% premium extra</span> on unit rates.
+              Doorstep delivery shipping is completely covered by Roost.
+            </p>
           </div>
         </div>
       </div>
@@ -468,9 +496,12 @@
       <span>Indicative wholesale pricing (+5% GST)</span>
     </div>
   </footer>
+    </div>
+  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
