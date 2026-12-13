@@ -1,0 +1,782 @@
+// Replace with your business WhatsApp number (country code + number, no '+' or spaces)
+const WHATSAPP_NUMBER = "919999999999";
+
+const TERMS_TRANSLATIONS = {
+  hi: {
+    title: "नियम एवं शर्तें",
+    items: [
+      {
+        label: "न्यूनतम ऑर्डर मूल्य (MOV):",
+        text: "₹50,000/- और उससे अधिक के ऑर्डर पर मानक थोक (होलसेल) दरें लागू होती हैं।"
+      },
+      {
+        label: "बल्क ऑर्डर छूट:",
+        text: "₹1,00,000/- और उससे अधिक के ऑर्डर पर अतिरिक्त 3% की छूट और ₹3,00,000/- और उससे अधिक के ऑर्डर पर अतिरिक्त 5% की छूट मिलती है।"
+      },
+      {
+        label: "सैंपलिंग और छोटे ऑर्डर:",
+        text: "सैंपल या ₹50,000/- से कम के ऑर्डर पर ग्राहक को 15% अतिरिक्त प्रीमियम देना होगा और शिपिंग हमारी (Roost) तरफ से मुफ्त होगी।"
+      },
+      {
+        label: "थोक ऑर्डर शिपिंग:",
+        text: "₹50,000/- और उससे अधिक के सभी ऑर्डर पर शिपिंग/ट्रांसपोर्ट का खर्च ग्राहक द्वारा वहन किया जाएगा।"
+      },
+      {
+        label: "जीएसटी (GST):",
+        text: "सभी उद्धृत कीमतें 5% GST के बिना हैं; अंतिम बिल पर 5% GST अतिरिक्त लागू होगा।"
+      },
+      {
+        label: "गुणवत्ता एवं सिलाई:",
+        text: "शुद्ध सफेद 100% कॉटन होटल लिनेन, चारों तरफ से 1\" हैवी-ड्यूटी सिलाई और 100% कॉटन धागे (वर्धमान / पशुपति) के साथ।"
+      }
+    ]
+  },
+  mr: {
+    title: "अटी आणि शर्ती",
+    items: [
+      {
+        label: "किमान ऑर्डर मूल्य (MOV):",
+        text: "₹50,000/- आणि त्यावरील ऑर्डरवर मानक घाऊक दर लागू होतात."
+      },
+      {
+        label: "मोठ्या ऑर्डरवर सूट:",
+        text: "₹1,00,000/- आणि त्यावरील ऑर्डरवर अतिरिक्त 3% सूट आणि ₹3,00,000/- व त्यावरील ऑर्डरवर अतिरिक्त 5% सूट मिळेल."
+      },
+      {
+        label: "सॅम्पलिंग व लहान ऑर्डर:",
+        text: "सॅम्पलिंग किंवा ₹50,000/- पेक्षा कमी ऑर्डरसाठी ग्राहकाला 15% अतिरिक्त प्रीमियम द्यावा लागेल आणि शिपिंग खर्च आमच्याकडून (Roost) असेल."
+      },
+      {
+        label: "घाऊक शिपिंग:",
+        text: "₹50,000/- आणि त्यावरील ऑर्डरसाठी शिपिंगचा खर्च ग्राहकाने भरायचा आहे."
+      },
+      {
+        label: "जीएसटी (GST):",
+        text: "दर्शविलेल्या सर्व किमती 5% GST वगळून आहेत; अंतिम बिलावर 5% GST स्वतंत्र आकारला जाईल."
+      },
+      {
+        label: "गुणवत्ता आणि शिलाई:",
+        text: "शुद्ध पांढरे 100% कॉटन हॉटेल लिनेन, चारही बाजूंनी 1\" हेवी-ड्युटी शिलाई आणि 100% कॉटन धाग्यासह (वर्धमान / पशुपती)."
+      }
+    ]
+  },
+  bn: {
+    title: "শর্তাবলী",
+    items: [
+      {
+        label: "সর্বনিম্ন অর্ডার মূল্য (MOV):",
+        text: "₹50,000/- বা তার বেশি মূল্যের অর্ডারে সাধারণ পাইকারি (হোলসেল) দর প্রযোজ্য।"
+      },
+      {
+        label: "বাল্ক অর্ডার ছাড়:",
+        text: "₹1,00,000/- বা তার বেশি অর্ডারে অতিরিক্ত 3% ছাড় এবং ₹3,00,000/- বা তার বেশি অর্ডারে অতিরিক্ত 5% ছাড় প্রযোজ্য।"
+      },
+      {
+        label: "স্যাম্পলিং ও ছোট অর্ডার:",
+        text: "স্যাম্পলিং বা ₹50,000/- এর কম অর্ডারের ক্ষেত্রে গ্রাহককে 15% অতিরিক্ত প্রিমিয়াম দিতে হবে এবং শিপিং খরচ আমাদের (Roost) থাকবে।"
+      },
+      {
+        label: "পাইকারি শিপিং:",
+        text: "₹50,000/- বা তার বেশি অর্ডারের ক্ষেত্রে শিপিং খরচ গ্রাহককে বহন করতে হবে।"
+      },
+      {
+        label: "জিএসটি (GST):",
+        text: "সমস্ত উদ্ধৃত মূল্য 5% GST ব্যতীত; চূড়ান্ত বিলে 5% GST অতিরিক্ত যোগ হবে।"
+      },
+      {
+        label: "মান ও সেলাই:",
+        text: "খাঁটি সাদা 100% কটন হোটেল লিনেন, চারপাশে 1\" হেভি-ডিউটি সেলাই এবং 100% কটন সুতো (বর্ধমান / পশুপতি) দিয়ে তৈরি।"
+      }
+    ]
+  },
+  kn: {
+    title: "ನಿಯಮಗಳು ಮತ್ತು ಷರತ್ತುಗಳು",
+    items: [
+      {
+        label: "ಕನಿಷ್ಠ ಆರ್ಡರ್ ಮೌಲ್ಯ (MOV):",
+        text: "₹50,000/- ಮತ್ತು ಅದಕ್ಕಿಂತ ಹೆಚ್ಚಿನ ಆರ್ಡರ್‌ಗಳಿಗೆ ಪ್ರಮಾಣಿತ ಹೋಲ್‌ಸೇಲ್ ದರಗಳು ಅನ್ವಯವಾಗುತ್ತವೆ."
+      },
+      {
+        label: "ಬಲ್ಕ್ ಆರ್ಡರ್ ರಿಯಾಯಿತಿ:",
+        text: "₹1,00,000/- ಮತ್ತು ಅದಕ್ಕಿಂತ ಹೆಚ್ಚಿನ ಆರ್ಡರ್‌ಗಳಿಗೆ ಹೆಚ್ಚುವರಿ 3% ರಿಯಾಯಿತಿ ಮತ್ತು ₹3,00,000/- ಮತ್ತು ಅದಕ್ಕಿಂತ ಹೆಚ್ಚಿನ ಆರ್ಡರ್‌ಗಳಿಗೆ ಹೆಚ್ಚುವರಿ 5% ರಿಯಾಯಿತಿ ಲಭ್ಯವಿದೆ."
+      },
+      {
+        label: "ಸ್ಯಾಂಪ್ಲಿಂಗ್ ಮತ್ತು ಸಣ್ಣ ಆರ್ಡರ್‌ಗಳು:",
+        text: "ಸ್ಯಾಂಪ್ಲಿಂಗ್ ಅಥವಾ ₹50,000/- ಕ್ಕಿಂತ ಕಡಿಮೆ ಆರ್ಡರ್‌ಗಳಿಗೆ ಗ್ರಾಹಕರು 15% ಹೆಚ್ಚುವರಿ ಪ್ರೀಮಿಯಂ ಪಾವತಿಸಬೇಕು ಮತ್ತು ಶಿಪ್ಪಿಂಗ್ ವೆಚ್ಚವನ್ನು ನಾವೇ (Roost) ಭರಿಸುತ್ತೇವೆ."
+      },
+      {
+        label: "ಬಲ್ಕ್ ಶಿಪ್ಪಿಂಗ್:",
+        text: "₹50,000/- ಮತ್ತು ಅದಕ್ಕಿಂತ ಹೆಚ್ಚಿನ ಆರ್ಡರ್‌ಗಳಿಗೆ ಶಿಪ್ಪಿಂಗ್ ವೆಚ್ಚವನ್ನು ಗ್ರಾಹಕರೇ ಭರಿಸಬೇಕು."
+      },
+      {
+        label: "ಜಿಎಸ್‌ಟಿ (GST):",
+        text: "ಎಲ್ಲಾ ದರಗಳು 5% GST ಹೊರತುಪಡಿಸಿ ಇರುತ್ತವೆ; ಅಂತಿಮ ಬಿಲ್‌ನಲ್ಲಿ 5% GST ಹೆಚ್ಚುವರಿಯಾಗಿ ಸೇರಿಸಲಾಗುತ್ತದೆ."
+      },
+      {
+        label: "ಗುಣಮಟ್ಟ ಮತ್ತು ಹೊಲಿಗೆ:",
+        text: "ಶುದ್ಧ ಬಿಳಿ 100% ಕಾಟನ್ ಹೋಟೆಲ್ ಲಿನೆನ್, ನಾಲ್ಕು ಬದಿಗಳಲ್ಲಿ 1\" ಹೆವಿ-ಡ್ಯೂಟಿ ಹೊಲಿಗೆ ಮತ್ತು 100% ಕಾಟನ್ ದಾರದೊಂದಿಗೆ (ವರ್ಧಮಾನ್ / ಪಶುಪತಿ)."
+      }
+    ]
+  },
+  gu: {
+    title: "નિયમો અને શરતો",
+    items: [
+      {
+        label: "લઘુત્તમ ઓર્ડર મૂલ્ય (MOV):",
+        text: "₹50,000/- અને તેથી વધુના ઓર્ડર પર પ્રમાણભૂત જથ્થાબંધ ભાવ લાગુ પડે છે."
+      },
+      {
+        label: "બલ્ક ઓર્ડર ડિસ્કાઉન્ટ:",
+        text: "₹1,00,000/- અને તેથી વધુના ઓર્ડર પર વધારાનું 3% ડિસ્કાઉન્ટ અને ₹3,00,000/- અને તેથી વધુના ઓર્ડર પર વધારાનું 5% ડિસ્કાઉન્ટ મળશે."
+      },
+      {
+        label: "સેમ્પલિંગ અને નાના ઓર્ડર:",
+        text: "સેમ્પલિંગ અથવા ₹50,000/- થી ઓછા ઓર્ડર માટે ગ્રાહકે 15% વધારાનું પ્રીમિયમ ચૂકવવું પડશે અને શિપિંગ અમારી (Roost) તરફથી રહેશે."
+      },
+      {
+        label: "જથ્થાબંધ શિપિંગ:",
+        text: "₹50,000/- અને તેથી વધુના ઓર્ડર માટે શિપિંગ ખર્ચ ગ્રાહકે ભોગવવાનો રહેશે."
+      },
+      {
+        label: "જીએસટી (GST):",
+        text: "બધા દર્શાવેલ ભાવ 5% GST સિવાયના છે; અંતિમ બિલમાં 5% GST અલગથી ઉમેરાશે."
+      },
+      {
+        label: "ગુણવત્તા અને સિલાઈ:",
+        text: "શુદ્ધ સફેદ 100% કોટન હોટેલ લિનેન, ચારે બાજુ 1\" હેવી-ડ્યુટી સિલાઈ અને 100% કોટન દોરા (વર્ધમાન / પશુપતિ) સાથે."
+      }
+    ]
+  },
+  ta: {
+    title: "விதிமுறைகள் மற்றும் நிபந்தனைகள்",
+    items: [
+      {
+        label: "குறைந்தபட்ச ஆர்டர் மதிப்பு (MOV):",
+        text: "₹50,000/- மற்றும் அதற்கு மேற்பட்ட ஆர்டர்களுக்கு நிலையான மொத்த விற்பனை விலை பொருந்தும்."
+      },
+      {
+        label: "மொத்த ஆர்டர் தள்ளுபடி:",
+        text: "₹1,00,000/- மற்றும் அதற்கு மேற்பட்ட ஆர்டர்களுக்கு கூடுதல் 3% தள்ளுபடியும், ₹3,00,000/- மற்றும் அதற்கு மேற்பட்ட ஆர்டர்களுக்கு கூடுதல் 5% தள்ளுபடியும் வழங்கப்படும்."
+      },
+      {
+        label: "மாதிரி மற்றும் சிறிய ஆர்டர்கள்:",
+        text: "மாதிரி அல்லது ₹50,000/-க்கு கீழ் உள்ள ஆர்டர்களுக்கு வாடிக்கையாளர் 15% கூடுதல் கட்டணம் செலுத்த வேண்டும்; ஷிப்பிங் கட்டணத்தை நாங்களே (Roost) ஏற்போம்."
+      },
+      {
+        label: "மொத்த ஷிப்பிங்:",
+        text: "₹50,000/- மற்றும் அதற்கு மேற்பட்ட ஆர்டர்களுக்கான ஷிப்பிங் கட்டணத்தை வாடிக்கையாளர் ஏற்க வேண்டும்."
+      },
+      {
+        label: "ஜிஎஸ்டி (GST):",
+        text: "குறிப்பிடப்பட்டுள்ள அனைத்து விலைகளும் 5% GST தவிர்த்தவை; இறுதி பில்லில் 5% GST சேர்க்கப்படும்."
+      },
+      {
+        label: "தரம் மற்றும் தையல்:",
+        text: "தூய வெள்ளை 100% பருத்தி ஹோட்டல் லினன், நான்கு பக்கங்களிலும் 1\" ஹெவி-டியூட்டி தையல் மற்றும் 100% பருத்தி நூலுடன் (வர்தமான் / பசுபதி)."
+      }
+    ]
+  }
+};
+
+const CATALOG = {
+  bedsheet: {
+    name: "Bedsheet",
+    title: "Hotel Cotton Bedsheet",
+    sku: "ROOST-BS-100",
+    image: "assets/bedsheet.jpg",
+    imageAlt: "Pure white 100% cotton hotel bedsheet",
+    stitching: 'Heavy duty 4-sided 1" stitched with 100% cotton thread  ',
+    threadLabel: "Thread Count",
+    styleLabel: "Style",
+    defaultQty: 1,
+    threads: [
+      { label: "210 TC (100% Cotton)", multiplier: 1.0 },
+      { label: "240 TC (100% Cotton)", multiplier: 1.12 },
+      { label: "300 TC (100% Cotton)", multiplier: 1.28 },
+      { label: "400 TC (100% Cotton)", multiplier: 1.54 }
+    ],
+    styles: [
+      { label: "Plain", multiplier: 1.0 },
+      { label: "1cm Satin Stripe", multiplier: 1.08 }
+    ],
+    sizes: [
+      { name: "Super King", dims: '108" × 108"', basePrice: 890 },
+      { name: "King", dims: '100" × 108"', basePrice: 810 },
+      { name: "Queen / S.Q", dims: '90" × 108"', basePrice: 720 },
+      { name: "Single Jumbo", dims: '60" × 90"', basePrice: 470 },
+      { name: "Single Standard", dims: '54" × 90"', basePrice: 420 }
+    ]
+  },
+  "pillow-cover": {
+    name: "Pillow Cover",
+    title: "Hotel Cotton Pillow Cover",
+    sku: "ROOST-PC-200",
+    image: "assets/pillow-cover.jpg",
+    imageAlt: "Pure white 100% cotton hotel pillow covers",
+    stitching: 'Heavy duty 4-sided 1" flange & envelope lock stitched with 100% cotton thread  ',
+    threadLabel: "Thread Count",
+    styleLabel: "Style",
+    defaultQty: 200,
+    threads: [
+      { label: "210 TC (100% Cotton)", multiplier: 1.0 },
+      { label: "240 TC (100% Cotton)", multiplier: 1.12 },
+      { label: "300 TC (100% Cotton)", multiplier: 1.28 },
+      { label: "400 TC (100% Cotton)", multiplier: 1.52 }
+    ],
+    styles: [
+      { label: "Plain", multiplier: 1.0 },
+      { label: "1cm Satin Stripe", multiplier: 1.08 }
+    ],
+    sizes: [
+      { name: "Standard", dims: '17" × 27"', basePrice: 115 },
+      { name: "Queen", dims: '18" × 28"', basePrice: 130 },
+      { name: "King", dims: '20" × 30"', basePrice: 155 }
+    ]
+  },
+  "comforter-duvet": {
+    name: "Comforter / Duvet",
+    title: "Hotel Comforter / Duvet",
+    sku: "ROOST-DV-300",
+    image: "assets/duvet.jpg",
+    imageAlt: "Pure white box-stitched hotel comforter duvet",
+    stitching: 'Box-quilted baffle construction with 4-sided 1" reinforced piping using Vardhman / Pashupati cotton thread',
+    threadLabel: "Filling GSM",
+    styleLabel: "Shell Fabric",
+    defaultQty: 40,
+    threads: [
+      { label: "200 GSM (All-Season)", multiplier: 1.0 },
+      { label: "250 GSM (Medium Warmth)", multiplier: 1.15 },
+      { label: "300 GSM (Winter Plush)", multiplier: 1.3 },
+      { label: "400 GSM (Heavy Luxury)", multiplier: 1.5 }
+    ],
+    styles: [
+      { label: "Plain 100% Cotton Shell", multiplier: 1.0 },
+      { label: "1cm Satin Stripe Cotton Shell", multiplier: 1.1 }
+    ],
+    sizes: [
+      { name: "Super King", dims: '108" × 108"', basePrice: 1850 },
+      { name: "King", dims: '100" × 108"', basePrice: 1650 },
+      { name: "Queen / S.Q", dims: '90" × 108"', basePrice: 1450 },
+      { name: "Single", dims: '60" × 90"', basePrice: 950 }
+    ]
+  },
+  "duvet-cover": {
+    name: "Duvet Cover",
+    title: "Hotel Cotton Duvet Cover",
+    sku: "ROOST-DC-400",
+    image: "assets/duvet-cover.jpg",
+    imageAlt: "Pure white 100% cotton hotel duvet cover",
+    stitching: 'Heavy duty 4-sided 1" stitched with corner ties & 100% cotton thread  ',
+    threadLabel: "Thread Count",
+    styleLabel: "Style",
+    defaultQty: 50,
+    threads: [
+      { label: "210 TC (100% Cotton)", multiplier: 1.0 },
+      { label: "240 TC (100% Cotton)", multiplier: 1.12 },
+      { label: "300 TC (100% Cotton)", multiplier: 1.28 },
+      { label: "400 TC (100% Cotton)", multiplier: 1.54 }
+    ],
+    styles: [
+      { label: "Plain", multiplier: 1.0 },
+      { label: "1cm Satin Stripe", multiplier: 1.08 }
+    ],
+    sizes: [
+      { name: "Super King", dims: '108" × 108"', basePrice: 1580 },
+      { name: "King", dims: '100" × 108"', basePrice: 1420 },
+      { name: "Queen / S.Q", dims: '90" × 108"', basePrice: 1250 },
+      { name: "Single", dims: '60" × 90"', basePrice: 780 }
+    ]
+  },
+  pillow: {
+    name: "Pillow",
+    title: "Hotel Sleeping Pillow",
+    sku: "ROOST-PL-500",
+    image: "assets/pillow.jpg",
+    imageAlt: "Pure white luxury hotel sleeping pillows",
+    stitching: 'Double-needle 1" piped edge with 100% cotton shell & Vardhman / Pashupati thread',
+    threadLabel: "Fill Weight",
+    styleLabel: "Outer Shell",
+    defaultQty: 100,
+    threads: [
+      { label: "700g (Soft / Standard)", multiplier: 1.0 },
+      { label: "900g (Medium-Firm)", multiplier: 1.18 },
+      { label: "1100g (Firm Luxury)", multiplier: 1.35 }
+    ],
+    styles: [
+      { label: "Plain Cotton Percale", multiplier: 1.0 },
+      { label: "1cm Satin Stripe Cotton", multiplier: 1.08 }
+    ],
+    sizes: [
+      { name: "Standard", dims: '17" × 27"', basePrice: 320 },
+      { name: "Queen", dims: '18" × 28"', basePrice: 380 },
+      { name: "King", dims: '20" × 30"', basePrice: 450 }
+    ]
+  }
+};
+
+// State
+let activeCategory = "bedsheet";
+const quoteBag = [];
+
+// DOM refs
+const languageSelect = document.getElementById("language-select");
+const regionalTitle = document.getElementById("regional-terms-title");
+const regionalList = document.getElementById("terms-regional");
+
+const categoryTabs = document.querySelectorAll(".cat-tab");
+const productImage = document.getElementById("product-image");
+const photoCategoryLabel = document.getElementById("photo-category-label");
+const photoSizeLabel = document.getElementById("photo-size-label");
+const photoSpecLabel = document.getElementById("photo-spec-label");
+const sizeRefGrid = document.getElementById("size-ref-grid");
+
+const formSkuTag = document.getElementById("form-sku-tag");
+const formTitle = document.getElementById("form-title");
+const specStitching = document.getElementById("spec-stitching");
+const labelThread = document.getElementById("label-thread");
+const labelStyle = document.getElementById("label-style");
+const selectThread = document.getElementById("spec-thread");
+const selectStyle = document.getElementById("spec-style");
+const selectSize = document.getElementById("spec-size");
+const inputQty = document.getElementById("spec-qty");
+const qtyMinus = document.getElementById("qty-minus");
+const qtyPlus = document.getElementById("qty-plus");
+const presetBtns = document.querySelectorAll(".preset-btn");
+
+const tierStatusBadge = document.getElementById("tier-status-badge");
+const costUnit = document.getElementById("cost-unit");
+const costQtyLabel = document.getElementById("cost-qty-label");
+const costSubtotal = document.getElementById("cost-subtotal");
+const costAdjustmentLabel = document.getElementById("cost-adjustment-label");
+const costAdjustmentValue = document.getElementById("cost-adjustment-value");
+const costGst = document.getElementById("cost-gst");
+const costTotal = document.getElementById("cost-total");
+const costShippingNote = document.getElementById("cost-shipping-note");
+const whatsappBtn = document.getElementById("whatsapp-btn");
+const addQuoteBtn = document.getElementById("add-quote-btn");
+
+const headerQuoteBtn = document.getElementById("header-quote-btn");
+const headerQuoteCount = document.getElementById("header-quote-count");
+const quoteSection = document.getElementById("quote-section");
+const quoteEmpty = document.getElementById("quote-empty");
+const quoteFilled = document.getElementById("quote-filled");
+const quoteTbody = document.getElementById("quote-tbody");
+const clearQuoteBtn = document.getElementById("clear-quote-btn");
+const bagTierBadge = document.getElementById("bag-tier-badge");
+const bagShippingNote = document.getElementById("bag-shipping-note");
+const bagSubtotal = document.getElementById("bag-subtotal");
+const bagAdjLabel = document.getElementById("bag-adj-label");
+const bagAdjVal = document.getElementById("bag-adj-val");
+const bagGst = document.getElementById("bag-gst");
+const bagTotal = document.getElementById("bag-total");
+const bagWhatsappBtn = document.getElementById("bag-whatsapp-btn");
+const toastEl = document.getElementById("toast");
+
+// Helpers
+function formatINR(amount) {
+  return "₹" + Math.round(amount).toLocaleString("en-IN");
+}
+
+function calculateTier(baseSubtotal) {
+  if (baseSubtotal < 50000) {
+    const adjustment = baseSubtotal * 0.15;
+    return {
+      badge: "Sampling (< ₹50,000)",
+      badgeOutline: true,
+      adjLabel: "Sampling Premium (+15%)",
+      adjustment,
+      adjustedSubtotal: baseSubtotal + adjustment,
+      shipping: "Shipping will be on us (Free)"
+    };
+  }
+  if (baseSubtotal >= 300000) {
+    const adjustment = -(baseSubtotal * 0.05);
+    return {
+      badge: "Bulk Tier · 5% Off",
+      badgeOutline: false,
+      adjLabel: "Additional Bulk Discount (-5%)",
+      adjustment,
+      adjustedSubtotal: baseSubtotal + adjustment,
+      shipping: "Shipping will be on customer"
+    };
+  }
+  if (baseSubtotal >= 100000) {
+    const adjustment = -(baseSubtotal * 0.03);
+    return {
+      badge: "Bulk Tier · 3% Off",
+      badgeOutline: false,
+      adjLabel: "Additional Bulk Discount (-3%)",
+      adjustment,
+      adjustedSubtotal: baseSubtotal + adjustment,
+      shipping: "Shipping will be on customer"
+    };
+  }
+  return {
+    badge: "Wholesale MOV Met",
+    badgeOutline: false,
+    adjLabel: "Tier Adjustment",
+    adjustment: 0,
+    adjustedSubtotal: baseSubtotal,
+    shipping: "Shipping will be on customer"
+  };
+}
+
+let toastTimer = null;
+function showToast(message) {
+  toastEl.textContent = message;
+  toastEl.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toastEl.hidden = true;
+  }, 2600);
+}
+
+// Render Regional Terms
+function renderRegionalTerms(langKey) {
+  const data = TERMS_TRANSLATIONS[langKey] || TERMS_TRANSLATIONS.hi;
+  regionalTitle.textContent = data.title;
+  regionalList.innerHTML = "";
+
+  data.items.forEach((item) => {
+    const li = document.createElement("li");
+    const strong = document.createElement("strong");
+    strong.textContent = item.label + " ";
+    li.appendChild(strong);
+    li.appendChild(document.createTextNode(item.text));
+    regionalList.appendChild(li);
+  });
+}
+
+// Populate Configurator for Active Category
+function loadCategory(categoryKey) {
+  activeCategory = categoryKey;
+  const cat = CATALOG[categoryKey];
+
+  categoryTabs.forEach((tab) => {
+    const isActive = tab.dataset.category === categoryKey;
+    tab.classList.toggle("active", isActive);
+    tab.setAttribute("aria-selected", String(isActive));
+  });
+
+  productImage.src = cat.image;
+  productImage.alt = cat.imageAlt;
+  photoCategoryLabel.textContent = cat.name;
+
+  formSkuTag.textContent = cat.sku;
+  formTitle.textContent = cat.title;
+  specStitching.textContent = cat.stitching;
+  labelThread.textContent = cat.threadLabel;
+  labelStyle.textContent = cat.styleLabel;
+
+  // Populate Thread / GSM select
+  selectThread.innerHTML = "";
+  cat.threads.forEach((t, idx) => {
+    const opt = document.createElement("option");
+    opt.value = String(idx);
+    opt.textContent = t.label;
+    selectThread.appendChild(opt);
+  });
+  // Default Bedsheet to 400 TC or 210 TC (select 210 TC first or 400 TC if user prefers—210 TC is index 0)
+  selectThread.value = "0";
+
+  // Populate Style select
+  selectStyle.innerHTML = "";
+  cat.styles.forEach((s, idx) => {
+    const opt = document.createElement("option");
+    opt.value = String(idx);
+    opt.textContent = s.label;
+    selectStyle.appendChild(opt);
+  });
+  selectStyle.value = "0";
+
+  // Populate Size select
+  selectSize.innerHTML = "";
+  cat.sizes.forEach((sz, idx) => {
+    const opt = document.createElement("option");
+    opt.value = String(idx);
+    opt.textContent = `${sz.name} (${sz.dims})`;
+    selectSize.appendChild(opt);
+  });
+  selectSize.value = "0";
+
+  inputQty.value = String(cat.defaultQty);
+
+  renderSizeReferenceGrid();
+  updateConfiguratorCost();
+}
+
+function renderSizeReferenceGrid() {
+  const cat = CATALOG[activeCategory];
+  const selectedSizeIdx = Number(selectSize.value) || 0;
+  sizeRefGrid.innerHTML = "";
+
+  cat.sizes.forEach((sz, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "size-ref-item" + (idx === selectedSizeIdx ? " active" : "");
+    btn.innerHTML = `<span>${sz.name}</span><span class="mono">${sz.dims}</span>`;
+    btn.addEventListener("click", () => {
+      selectSize.value = String(idx);
+      renderSizeReferenceGrid();
+      updateConfiguratorCost();
+    });
+    sizeRefGrid.appendChild(btn);
+  });
+}
+
+function getCurrentSelection() {
+  const cat = CATALOG[activeCategory];
+  const threadObj = cat.threads[Number(selectThread.value) || 0];
+  const styleObj = cat.styles[Number(selectStyle.value) || 0];
+  const sizeObj = cat.sizes[Number(selectSize.value) || 0];
+  const qty = Math.max(1, parseInt(inputQty.value, 10) || 1);
+
+  const unitRate = Math.round(sizeObj.basePrice * threadObj.multiplier * styleObj.multiplier);
+  const baseSubtotal = unitRate * qty;
+  const tier = calculateTier(baseSubtotal);
+  const gst = tier.adjustedSubtotal * 0.05;
+  const total = tier.adjustedSubtotal + gst;
+
+  return {
+    categoryKey: activeCategory,
+    categoryName: cat.name,
+    title: cat.title,
+    threadLabel: threadObj.label,
+    styleLabel: styleObj.label,
+    sizeName: sizeObj.name,
+    sizeDims: sizeObj.dims,
+    qty,
+    unitRate,
+    baseSubtotal,
+    tier,
+    gst,
+    total
+  };
+}
+
+function updateConfiguratorCost() {
+  const sel = getCurrentSelection();
+
+  // Update photo metadata strip
+  photoSizeLabel.textContent = sel.sizeDims;
+  const shortThread = sel.threadLabel.split(" (")[0];
+  photoSpecLabel.textContent = `${shortThread} · ${sel.styleLabel}`;
+
+  // Update active preset pill highlight
+  presetBtns.forEach((btn) => {
+    btn.classList.toggle("active", Number(btn.dataset.qty) === sel.qty);
+  });
+
+  // Update Cost Box
+  tierStatusBadge.textContent = sel.tier.badge;
+  tierStatusBadge.classList.toggle("outline", sel.tier.badgeOutline);
+
+  costUnit.textContent = `${formatINR(sel.unitRate)} / pc`;
+  costQtyLabel.textContent = String(sel.qty);
+  costSubtotal.textContent = formatINR(sel.baseSubtotal);
+
+  costAdjustmentLabel.textContent = sel.tier.adjLabel;
+  if (sel.tier.adjustment > 0) {
+    costAdjustmentValue.textContent = `+${formatINR(sel.tier.adjustment)}`;
+  } else if (sel.tier.adjustment < 0) {
+    costAdjustmentValue.textContent = `-${formatINR(Math.abs(sel.tier.adjustment))}`;
+  } else {
+    costAdjustmentValue.textContent = "₹0";
+  }
+
+  costGst.textContent = formatINR(sel.gst);
+  costTotal.textContent = formatINR(sel.total);
+  costShippingNote.textContent = sel.tier.shipping;
+
+  // Update WhatsApp Direct Link
+  const waMessage = [
+    "Hello Roost Team, I would like to inquire about Pure White Hotel Linen:",
+    "",
+    `• Product: ${sel.title}`,
+    `• Color: Pure White (100% Cotton)`,
+    `• Spec: ${sel.threadLabel}`,
+    `• Style: ${sel.styleLabel}`,
+    `• Size: ${sel.sizeName} (${sel.sizeDims})`,
+    `• Quantity: ${sel.qty} pcs`,
+    `• Base Unit Rate: ${formatINR(sel.unitRate)}/pc`,
+    `• Tier Applied: ${sel.tier.badge}`,
+    `• Estimated Total (incl. 5% GST): ${formatINR(sel.total)}`,
+    `• ${sel.tier.shipping}`,
+    "",
+    "Please share availability and dispatch timeline."
+  ].join("\n");
+
+  whatsappBtn.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waMessage)}`;
+}
+
+// Quotation Bag Logic
+function renderQuoteBag() {
+  headerQuoteCount.textContent = String(quoteBag.length);
+
+  if (quoteBag.length === 0) {
+    quoteEmpty.hidden = false;
+    quoteFilled.hidden = true;
+    clearQuoteBtn.hidden = true;
+    return;
+  }
+
+  quoteEmpty.hidden = true;
+  quoteFilled.hidden = false;
+  clearQuoteBtn.hidden = false;
+
+  quoteTbody.innerHTML = "";
+  let combinedBase = 0;
+
+  quoteBag.forEach((item, index) => {
+    const lineBase = item.unitRate * item.qty;
+    combinedBase += lineBase;
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><strong>${item.categoryName}</strong></td>
+      <td>${item.threadLabel.split(" (")[0]} · ${item.styleLabel}</td>
+      <td class="mono">${item.sizeName} (${item.sizeDims})</td>
+      <td class="num">${item.qty}</td>
+      <td class="num">${formatINR(item.unitRate)}</td>
+      <td class="num"><strong>${formatINR(lineBase)}</strong></td>
+      <td class="num"><button type="button" class="remove-item-btn" data-index="${index}">Remove</button></td>
+    `;
+    quoteTbody.appendChild(tr);
+  });
+
+  const tier = calculateTier(combinedBase);
+  const gst = tier.adjustedSubtotal * 0.05;
+  const grandTotal = tier.adjustedSubtotal + gst;
+
+  bagTierBadge.textContent = tier.badge;
+  bagTierBadge.classList.toggle("outline", tier.badgeOutline);
+  bagShippingNote.textContent = tier.shipping;
+  bagSubtotal.textContent = formatINR(combinedBase);
+  bagAdjLabel.textContent = tier.adjLabel;
+
+  if (tier.adjustment > 0) {
+    bagAdjVal.textContent = `+${formatINR(tier.adjustment)}`;
+  } else if (tier.adjustment < 0) {
+    bagAdjVal.textContent = `-${formatINR(Math.abs(tier.adjustment))}`;
+  } else {
+    bagAdjVal.textContent = "₹0";
+  }
+
+  bagGst.textContent = formatINR(gst);
+  bagTotal.textContent = formatINR(grandTotal);
+
+  const lines = quoteBag.map(
+    (item, i) =>
+      `${i + 1}. ${item.categoryName} | ${item.threadLabel.split(" (")[0]} | ${item.styleLabel} | ${item.sizeName} (${item.sizeDims}) × ${item.qty} pcs @ ${formatINR(item.unitRate)} = ${formatINR(item.unitRate * item.qty)}`
+  );
+
+  const bagMsg = [
+    "Hello Roost Team, please confirm this Hotel Linen Quotation:",
+    "",
+    ...lines,
+    "",
+    `• Combined Base Subtotal: ${formatINR(combinedBase)}`,
+    `• Tier Applied: ${tier.badge}`,
+    `• Grand Estimated Total (incl. 5% GST): ${formatINR(grandTotal)}`,
+    `• ${tier.shipping}`
+  ].join("\n");
+
+  bagWhatsappBtn.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(bagMsg)}`;
+}
+
+// Event Listeners
+languageSelect.addEventListener("change", (e) => {
+  renderRegionalTerms(e.target.value);
+});
+
+categoryTabs.forEach((tab) => {
+  tab.addEventListener("click", () => {
+    loadCategory(tab.dataset.category);
+  });
+});
+
+selectThread.addEventListener("change", updateConfiguratorCost);
+selectStyle.addEventListener("change", updateConfiguratorCost);
+selectSize.addEventListener("change", () => {
+  renderSizeReferenceGrid();
+  updateConfiguratorCost();
+});
+
+inputQty.addEventListener("input", updateConfiguratorCost);
+inputQty.addEventListener("blur", () => {
+  if (!inputQty.value || parseInt(inputQty.value, 10) < 1) {
+    inputQty.value = "1";
+    updateConfiguratorCost();
+  }
+});
+
+qtyMinus.addEventListener("click", () => {
+  const current = parseInt(inputQty.value, 10) || 1;
+  inputQty.value = String(Math.max(1, current - 5));
+  updateConfiguratorCost();
+});
+
+qtyPlus.addEventListener("click", () => {
+  const current = parseInt(inputQty.value, 10) || 1;
+  inputQty.value = String(current + 5);
+  updateConfiguratorCost();
+});
+
+presetBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    inputQty.value = btn.dataset.qty;
+    updateConfiguratorCost();
+  });
+});
+
+addQuoteBtn.addEventListener("click", () => {
+  const sel = getCurrentSelection();
+  const existing = quoteBag.find(
+    (item) =>
+      item.categoryKey === sel.categoryKey &&
+      item.threadLabel === sel.threadLabel &&
+      item.styleLabel === sel.styleLabel &&
+      item.sizeName === sel.sizeName
+  );
+
+  if (existing) {
+    existing.qty += sel.qty;
+  } else {
+    quoteBag.push({
+      categoryKey: sel.categoryKey,
+      categoryName: sel.categoryName,
+      threadLabel: sel.threadLabel,
+      styleLabel: sel.styleLabel,
+      sizeName: sel.sizeName,
+      sizeDims: sel.sizeDims,
+      qty: sel.qty,
+      unitRate: sel.unitRate
+    });
+  }
+
+  renderQuoteBag();
+  showToast(`Added ${sel.qty} × ${sel.categoryName} (${sel.sizeName}) to quotation`);
+});
+
+quoteTbody.addEventListener("click", (e) => {
+  const btn = e.target.closest(".remove-item-btn");
+  if (!btn) return;
+  const idx = Number(btn.dataset.index);
+  quoteBag.splice(idx, 1);
+  renderQuoteBag();
+});
+
+clearQuoteBtn.addEventListener("click", () => {
+  quoteBag.length = 0;
+  renderQuoteBag();
+  showToast("Quotation list cleared");
+});
+
+headerQuoteBtn.addEventListener("click", () => {
+  quoteSection.scrollIntoView({ behavior: "smooth" });
+});
+
+// Initialize on load (Hindi Terms + Bedsheet open by default)
+renderRegionalTerms("hi");
+loadCategory("bedsheet");
+renderQuoteBag();

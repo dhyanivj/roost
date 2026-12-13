@@ -1,0 +1,136 @@
+# Roost Hotel Linen — Project Instructions & Knowledge Base
+
+> **For Agents:** Read this file before making any changes to the project. Whenever you add features, update pricing, change assets, or modify business logic, **append** a dated entry to the `## Update Log` section at the bottom of this file and update any affected sections so this remains the single source of truth.
+
+---
+
+## 1. Project Overview
+
+- **Brand:** Roost — *Hotel Luxury by House of Owlet*
+- **Product Domain:** B2B wholesale supply of **Pure White 100% Cotton Hotel Linen**
+- **Tech Stack:** Zero-build static **HTML + CSS + Vanilla JavaScript** (`index.html`, `styles.css`, `app.js`)
+- **UI & Visual Direction:**
+  - Light theme, **pure black-and-white** (`#FFFFFF` / `#FAFAFA` surfaces, `#000000` ink and primary buttons, `1px solid #EAEAEA` hairline borders)
+  - Vercel-inspired minimalist typography and layout (`Inter` + `JetBrains Mono` + Google Noto Sans regional script fonts)
+  - Product/banner photography uses monochrome/high-key white hospitality styling (`grayscale(100%)` in CSS); the brand logo (`assets/logo.png`) renders in its original colors on a white header.
+
+---
+
+## 2. File Structure
+
+| File | Purpose |
+| :--- | :--- |
+| `index.html` | Semantic page structure: sticky centered header, hero banner, wholesale/sampling tier cards, bilingual Terms & Conditions, 5-tab configurator (Bedsheet open by default), and multi-item Quotation List. |
+| `styles.css` | Pure black-and-white Vercel-inspired light theme, responsive CSS Grid/Flexbox rules, typography, form controls, and print-clean table styling. |
+| `app.js` | `WHATSAPP_NUMBER` config, `TERMS_TRANSLATIONS` (6 Indian languages), `CATALOG` specs & base pricing, tier calculation logic (`calculateTier`), DOM state management, Quotation Bag, and `wa.me` link generation. |
+| `instruction.md` | Living project documentation & knowledge base for agents. |
+| `assets/logo.png` | Official Roost (*Hotel Luxury by House of Owlet*) logo used in the centered header and page favicon. |
+| `assets/banner-linen.jpg` | Hero banner photograph (16:9 minimalist pure white hotel bed). |
+| `assets/bedsheet.jpg` | Studio product photo for **Bedsheet**. |
+| `assets/pillow-cover.jpg` | Studio product photo for **Pillow Cover**. |
+| `assets/duvet.jpg` | Studio product photo for **Comforter / Duvet**. |
+| `assets/duvet-cover.jpg` | Studio product photo for **Duvet Cover**. |
+| `assets/pillow.jpg` | Studio product photo for **Pillow**. |
+| `WhatsApp Image 2026-12-13 at 5.40.30 PM.jpeg` | Original handwritten wireframe & commercial tier notes (page layout, MOV/discounts, sampling rule, T&C split, 5 product tabs). |
+| `WhatsApp Image 2026-12-13 at 5.40.46 PM.jpeg` | Original handwritten product form & Bedsheet size spec sheet (Vardhman/Pashupati cotton stitching, TC/Style/Size/Cost/+5% GST, 5 bedsheet sizes). |
+
+---
+
+## 3. Business Rules & Pricing Logic
+
+Implemented in `calculateTier(baseSubtotal)` in `app.js` (computed on **pre-GST base subtotal**, then `+5% GST` is added):
+
+| Order Base Subtotal | Tier Label | Price Adjustment | Shipping Responsibility |
+| :--- | :--- | :--- | :--- |
+| `< ₹50,000` | Sampling / Sub-MOV | **+15% premium extra** | Shipping will be on us (Free) |
+| `₹50,000 – ₹99,999` | Minimum Order Value (MOV) Met | `0%` (Standard wholesale rate) | Shipping will be on customer |
+| `₹1,00,000 – ₹2,99,999` | Bulk Tier · 3% Off | **-3% additional discount** | Shipping will be on customer |
+| `≥ ₹3,00,000` | Bulk Tier · 5% Off | **-5% additional discount** | Shipping will be on customer |
+
+- **Taxation:** `+5% GST` is calculated on `adjustedSubtotal` (`baseSubtotal + adjustment`) and shown explicitly in both the single-item Cost Box and the combined Quotation List.
+- **Combined Quotation Slab:** Adding multiple items to the Quotation List combines their base subtotals to unlock MOV (`₹50,000`) or bulk discounts (`₹1,00,000` / `₹3,00,000`).
+
+---
+
+## 4. Product Catalog & Specifications (`CATALOG` in `app.js`)
+
+All products share **Color: Pure White** and heavy-duty stitching using **100% cotton thread (Vardhman / Pashupati)**.
+
+### Active Categories (`Bedsheet` is active & open by default)
+1. **Bedsheet (`bedsheet`, SKU `ROOST-BS-100`, default qty `80`)**
+   - Thread Counts: `210 TC` (`1.0x`), `240 TC` (`1.12x`), `300 TC` (`1.28x`), `400 TC` (`1.54x`)
+   - Styles: `Plain` (`1.0x`), `1cm Satin Stripe` (`1.08x`)
+   - Sizes (exact from reference sheet):
+     - `Super King` (`108" × 108"`) — Base ₹890
+     - `King` (`100" × 108"`) — Base ₹810
+     - `Queen / S.Q` (`90" × 108"`) — Base ₹720
+     - `Single Jumbo` (`60" × 90"`) — Base ₹470
+     - `Single Standard` (`54" × 90"`) — Base ₹420
+2. **Pillow Cover (`pillow-cover`, SKU `ROOST-PC-200`, default qty `200`)**
+   - Thread Counts: `210 TC` (`1.0x`), `240 TC` (`1.12x`), `300 TC` (`1.28x`), `400 TC` (`1.52x`)
+   - Styles: `Plain` (`1.0x`), `1cm Satin Stripe` (`1.08x`)
+   - Sizes: `Standard (17" × 27")` ₹115, `Queen (18" × 28")` ₹130, `King (20" × 30")` ₹155
+3. **Comforter / Duvet (`comforter-duvet`, SKU `ROOST-DV-300`, default qty `40`)**
+   - Filling GSM: `200 GSM` (`1.0x`), `250 GSM` (`1.15x`), `300 GSM` (`1.3x`), `400 GSM` (`1.5x`)
+   - Shell Styles: `Plain 100% Cotton Shell` (`1.0x`), `1cm Satin Stripe Cotton Shell` (`1.1x`)
+   - Sizes: `Super King (108" × 108")` ₹1850, `King (100" × 108")` ₹1650, `Queen / S.Q (90" × 108")` ₹1450, `Single (60" × 90")` ₹950
+4. **Duvet Cover (`duvet-cover`, SKU `ROOST-DC-400`, default qty `50`)**
+   - Thread Counts: `210 TC` (`1.0x`), `240 TC` (`1.12x`), `300 TC` (`1.28x`), `400 TC` (`1.54x`)
+   - Styles: `Plain` (`1.0x`), `1cm Satin Stripe` (`1.08x`)
+   - Sizes: `Super King (108" × 108")` ₹1580, `King (100" × 108")` ₹1420, `Queen / S.Q (90" × 108")` ₹1250, `Single (60" × 90")` ₹780
+5. **Pillow (`pillow`, SKU `ROOST-PL-500`, default qty `100`)**
+   - Fill Weight: `700g` (`1.0x`), `900g` (`1.18x`), `1100g` (`1.35x`)
+   - Outer Shell: `Plain Cotton Percale` (`1.0x`), `1cm Satin Stripe Cotton` (`1.08x`)
+   - Sizes: `Standard (17" × 27")` ₹320, `Queen (18" × 28")` ₹380, `King (20" × 30")` ₹450
+
+> **Formula:** `unitRate = Math.round(size.basePrice * thread.multiplier * style.multiplier)`
+
+---
+
+## 5. Bilingual Terms & Conditions (`TERMS_TRANSLATIONS`)
+
+- **Left Column:** Fixed English 6-point Terms & Conditions in `index.html`.
+- **Right Column:** Dynamic regional translation rendered by `renderRegionalTerms(langKey)` in `app.js`, controlled by `#language-select`:
+  - `hi` — Hindi (हिन्दी) *(default)*
+  - `mr` — Marathi (मराठी)
+  - `bn` — Bengali (বাংলা)
+  - `kn` — Kannada (ಕನ್ನಡ)
+  - `gu` — Gujarati (ગુજરાતી)
+  - `ta` — Tamil (தமிழ்)
+
+---
+
+## 6. WhatsApp Integration & Configuration
+
+- **Constant:** `WHATSAPP_NUMBER` at line 2 of `app.js` (currently placeholder `"919999999999"`). Format: country code + number, no `+` or spaces.
+- **Direct Inquiry (`#whatsapp-btn`):** Pre-fills product title, color, spec, style, size, quantity, base unit rate, applied tier, estimated total (incl. 5% GST), and shipping note via `https://wa.me/${WHATSAPP_NUMBER}?text=...`.
+- **Full Quotation (`#bag-whatsapp-btn`):** Pre-fills all line items in `quoteBag` plus combined subtotal, tier, GST total, and shipping note.
+
+---
+
+## 7. Local Preview & Verification
+
+- **IDE Extensions:** Microsoft **Live Preview** (`ms-vscode.live-server`) or Ritwick Dey **Live Server** (`ritwickdey.LiveServer`).
+- **CLI / Direct:** Open `index.html` directly in a browser, or run `npx serve .` in `c:\dhyaniv-code\roost`.
+- **Quick Static Checks:**
+  - Syntax check: `node --check app.js`
+  - DOM ID & asset check: verify every `getElementById` in `app.js` exists in `index.html` and all `assets/*` paths resolve.
+
+---
+
+## 8. Update Log
+
+> Append new entries chronologically below whenever changes are made.
+
+- **2026-12-13 (Initial Build):**
+  - Created `index.html`, `styles.css`, and `app.js` implementing the pure black-and-white Vercel-inspired light UI for Roost pure white hotel linen.
+  - Added hero banner, wholesale/sampling policy cards (`₹50,000` MOV, `3%` off at `₹1,00,000`, `5%` off at `₹3,00,000`, `15%` sampling premium below `₹50,000` with free shipping), bilingual T&C split (English + Hindi default with Marathi/Bengali/Kannada/Gujarati/Tamil selector), 5 category tabs with `Bedsheet` open by default, live cost calculator (`+5% GST`), multi-item quotation bag, and WhatsApp redirect links.
+  - Generated studio product & banner images in `assets/` (`banner-linen.jpg`, `bedsheet.jpg`, `pillow-cover.jpg`, `duvet.jpg`, `duvet-cover.jpg`, `pillow.jpg`).
+- **2026-12-13 (Logo Update):**
+  - Integrated user-provided `assets/logo.png` (*Roost — Hotel Luxury by House of Owlet*) into the centered header in `index.html` and as the favicon, styled via `.brand-logo` in `styles.css`.
+- **2026-12-13 (Documentation):**
+  - Created `instruction.md` capturing architecture, pricing rules, catalog specs, asset inventory, and append-only update workflow for future agents.
+- **2026-12-13 (Category Preview Cards):**
+  - Upgraded `.category-tabs` in `index.html` and `styles.css` from text-only pills to 5 clickable pure black-and-white preview cards (`.cat-card-thumb` + `.cat-card-body`) displaying each category's studio image above its title and starting price (`From ₹420`, `From ₹115`, `From ₹950`, `From ₹780`, `From ₹320`).
+- **2026-12-13 (Larger Header Logo):**
+  - Increased `.brand-logo` in `styles.css` to `120px` height on desktop (`84px` on mobile) and changed `.site-header` to `position: relative` so the large centered logo doesn't obscure content while scrolling.

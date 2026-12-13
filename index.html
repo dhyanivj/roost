@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ROOST — Pure White Hotel Linen &amp; Wholesale Bedding</title>
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Bengali:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+Gujarati:wght@400;500;600&family=Noto+Sans+Kannada:wght@400;500;600&family=Noto+Sans+Tamil:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Centered Header -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-side header-left">
+        <span class="mono-tag">HOSPITALITY B2B</span>
+      </div>
+
+      <a href="#" class="logo-lockup" aria-label="Roost — Hotel Luxury by House of Owlet">
+        <img src="assets/logo.png" alt="Roost — Hotel Luxury by House of Owlet" class="brand-logo" />
+      </a>
+
+      <div class="header-side header-right">
+        <button type="button" id="header-quote-btn" class="quote-pill" aria-label="Jump to quotation summary">
+          <span>Quotation</span>
+          <span class="quote-count" id="header-quote-count">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <!-- Hero Banner -->
+    <section class="hero-section" aria-label="Roost Hotel Linen Banner">
+      <div class="hero-banner-card">
+        <div class="hero-media">
+          <img
+            src="assets/banner-linen.jpg"
+            alt="Roost pure white 100% cotton hotel bedding"
+            class="hero-image"
+          />
+          <div class="hero-overlay-badge">
+            <span class="dot-indicator"></span>
+            <span>PURE WHITE · 100% COTTON HOSPITALITY LINEN</span>
+          </div>
+        </div>
+
+        <div class="hero-copy-bar">
+          <div class="hero-title-block">
+            <p class="eyebrow">DIRECT MILL-TO-HOTEL SUPPLY</p>
+            <h1>Pure White Hotel Linen, Built for Commercial Laundering.</h1>
+          </div>
+          <p class="hero-sub">
+            Heavy-duty 4-sided 1&Prime; stitched with 100% cotton thread  .
+            Configure bedsheets, pillow covers, duvets, and pillows for instant wholesale pricing.
+          </p>
+        </div>
+      </div>
+
+      <!-- Order Value & Pricing Policy Grid (from reference sheet) -->
+      <div class="policy-grid" aria-label="Order Value &amp; Pricing Tiers">
+        <div class="policy-card">
+          <div class="policy-card-head">
+            <span class="policy-badge">WHOLESALE TIERS</span>
+            <span class="policy-shipping">Shipping will be on customer</span>
+          </div>
+          <div class="tier-rows">
+            <div class="tier-row">
+              <span class="tier-label">Minimum Order Value</span>
+              <span class="tier-value mono">₹50,000/-</span>
+            </div>
+            <div class="tier-row">
+              <span class="tier-label">Additional <strong>3% Off</strong></span>
+              <span class="tier-value mono">₹1,00,000/-</span>
+            </div>
+            <div class="tier-row">
+              <span class="tier-label">Additional <strong>5% Off</strong></span>
+              <span class="tier-value mono">₹3,00,000/-</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="policy-card policy-card-sampling">
+          <div class="policy-card-head">
+            <span class="policy-badge policy-badge-outline">SAMPLING &amp; SMALL ORDERS</span>
+            <span class="policy-shipping strong">Shipping will be on us</span>
+          </div>
+          <div class="sampling-copy">
+            <p class="sampling-headline">For sampling or orders below <strong>₹50,000/-</strong></p>
+            <p class="sampling-detail">
+              Customer will be paying <span class="mono-highlight">15% premium extra</span> on unit rates.
+              Doorstep delivery shipping is completely covered by Roost.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bilingual Terms & Conditions -->
+    <section class="terms-section" aria-label="Terms and Conditions">
+      <div class="section-header-bar">
+        <h2>Terms &amp; Conditions</h2>
+        <span class="mono-tag">COMMERCIAL POLICY</span>
+      </div>
+
+      <div class="terms-split">
+        <!-- Left: English -->
+        <article class="terms-column">
+          <div class="terms-col-header">
+            <h3>English</h3>
+            <span class="lang-pill">EN</span>
+          </div>
+          <ol class="terms-list" id="terms-english">
+            <li>
+              <strong>Minimum Order Value:</strong> Standard wholesale rates apply on orders of ₹50,000/- and above.
+            </li>
+            <li>
+              <strong>Volume Discounts:</strong> Orders of ₹1,00,000/- &amp; above receive an additional 3% discount. Orders of ₹3,00,000/- &amp; above receive an additional 5% discount.
+            </li>
+            <li>
+              <strong>Sampling &amp; Sub-MOV Orders:</strong> For sampling or orders below ₹50,000/-, a 15% premium applies and shipping charges will be borne by Roost.
+            </li>
+            <li>
+              <strong>Bulk Freight &amp; Dispatch:</strong> For wholesale orders of ₹50,000/- &amp; above, shipping/transport charges will be borne by the customer.
+            </li>
+            <li>
+              <strong>GST &amp; Billing:</strong> All quoted unit rates are exclusive of 5% GST, which will be added on the final tax invoice.
+            </li>
+            <li>
+              <strong>Specification &amp; Stitching:</strong> Pure white 100% cotton hotel linen with heavy-duty 4-sided 1&Prime; stitching using 100% cotton thread  .
+            </li>
+          </ol>
+        </article>
+
+        <!-- Right: Hindi + Indian Language Selector -->
+        <article class="terms-column terms-column-regional">
+          <div class="terms-col-header">
+            <h3 id="regional-terms-title">नियम एवं शर्तें</h3>
+            <div class="select-wrap select-wrap-compact">
+              <label for="language-select" class="sr-only">Select Indian Language</label>
+              <select id="language-select" class="vercel-select" aria-label="Select Indian language for Terms and Conditions">
+                <option value="hi" selected>हिन्दी (Hindi)</option>
+                <option value="mr">मराठी (Marathi)</option>
+                <option value="bn">বাংলা (Bengali)</option>
+                <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                <option value="gu">ગુજરાતી (Gujarati)</option>
+                <option value="ta">தமிழ் (Tamil)</option>
+              </select>
+            </div>
+          </div>
+          <ol class="terms-list" id="terms-regional"></ol>
+        </article>
+      </div>
+    </section>
+
+    <!-- Category Tabs + Product Configurator -->
+    <section class="catalog-section" aria-label="Product Configurator">
+      <div class="category-tabs" role="tablist" aria-label="Hotel Linen Categories">
+        <button type="button" class="cat-tab active" role="tab" aria-selected="true" data-category="bedsheet">
+          <div class="cat-card-thumb">
+            <img src="assets/bedsheet.jpg" alt="Pure white hotel bedsheet" />
+          </div>
+          <div class="cat-card-body">
+            <span class="cat-card-title">Bedsheet</span>
+            <span class="cat-card-meta mono">From ₹420</span>
+          </div>
+        </button>
+
+        <button type="button" class="cat-tab" role="tab" aria-selected="false" data-category="pillow-cover">
+          <div class="cat-card-thumb">
+            <img src="assets/pillow-cover.jpg" alt="Pure white hotel pillow cover" />
+          </div>
+          <div class="cat-card-body">
+            <span class="cat-card-title">Pillow Cover</span>
+            <span class="cat-card-meta mono">From ₹115</span>
+          </div>
+        </button>
+
+        <button type="button" class="cat-tab" role="tab" aria-selected="false" data-category="comforter-duvet">
+          <div class="cat-card-thumb">
+            <img src="assets/duvet.jpg" alt="Pure white hotel comforter duvet" />
+          </div>
+          <div class="cat-card-body">
+            <span class="cat-card-title">Comforter / Duvet</span>
+            <span class="cat-card-meta mono">From ₹950</span>
+          </div>
+        </button>
+
+        <button type="button" class="cat-tab" role="tab" aria-selected="false" data-category="duvet-cover">
+          <div class="cat-card-thumb">
+            <img src="assets/duvet-cover.jpg" alt="Pure white hotel duvet cover" />
+          </div>
+          <div class="cat-card-body">
+            <span class="cat-card-title">Duvet Cover</span>
+            <span class="cat-card-meta mono">From ₹780</span>
+          </div>
+        </button>
+
+        <button type="button" class="cat-tab" role="tab" aria-selected="false" data-category="pillow">
+          <div class="cat-card-thumb">
+            <img src="assets/pillow.jpg" alt="Pure white hotel sleeping pillow" />
+          </div>
+          <div class="cat-card-body">
+            <span class="cat-card-title">Pillow</span>
+            <span class="cat-card-meta mono">From ₹320</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- Active Product Panel (Bedsheet open by default) -->
+      <div class="configurator-card" role="tabpanel" id="configurator-panel">
+        <!-- Left Side: Product Photo -->
+        <div class="config-photo-pane">
+          <div class="photo-frame">
+            <span class="photo-tag">PURE WHITE · 100% COTTON</span>
+            <img
+              id="product-image"
+              src="assets/bedsheet.jpg"
+              alt="Pure white hotel cotton bedsheet"
+            />
+          </div>
+
+          <div class="photo-meta-strip">
+            <div class="meta-cell">
+              <span class="meta-k">CATEGORY</span>
+              <span class="meta-v" id="photo-category-label">Bedsheet</span>
+            </div>
+            <div class="meta-cell">
+              <span class="meta-k">DIMENSIONS</span>
+              <span class="meta-v mono" id="photo-size-label">108&Prime; &times; 108&Prime;</span>
+            </div>
+            <div class="meta-cell">
+              <span class="meta-k">FABRIC SPEC</span>
+              <span class="meta-v mono" id="photo-spec-label">400 TC · Plain</span>
+            </div>
+          </div>
+
+          <!-- Size Reference Quick Table (Bedsheet sizes from reference sheet) -->
+          <div class="size-reference-box" id="size-reference-box">
+            <p class="size-ref-title">Standard Size Reference</p>
+            <div class="size-ref-grid" id="size-ref-grid"></div>
+          </div>
+        </div>
+
+        <!-- Right Side: Specification & Price Form -->
+        <div class="config-form-pane">
+          <div class="form-head">
+            <div>
+              <span class="mono-tag" id="form-sku-tag">ROOST-LINEN-01</span>
+              <h2 id="form-title">Hotel Cotton Bedsheet</h2>
+            </div>
+            <span class="stock-pill">Made to Spec</span>
+          </div>
+
+          <!-- Fixed Quality Specs -->
+          <div class="fixed-specs">
+            <div class="fixed-spec-row">
+              <span class="spec-label">Color</span>
+              <span class="spec-value">
+                <span class="swatch-white" aria-hidden="true"></span>
+                Pure White
+              </span>
+            </div>
+            <div class="fixed-spec-row">
+              <span class="spec-label">Stitching</span>
+              <span class="spec-value" id="spec-stitching">
+                Heavy duty 4-sided 1&Prime; stitched with 100% cotton thread  
+              </span>
+            </div>
+          </div>
+
+          <!-- Interactive Controls -->
+          <form id="linen-form" class="config-form" onsubmit="return false;">
+            <div class="form-grid">
+              <div class="field-group">
+                <label for="spec-thread" id="label-thread">Thread Count</label>
+                <select id="spec-thread" class="vercel-select"></select>
+              </div>
+
+              <div class="field-group">
+                <label for="spec-style" id="label-style">Style</label>
+                <select id="spec-style" class="vercel-select"></select>
+              </div>
+
+              <div class="field-group field-full">
+                <label for="spec-size">Size</label>
+                <select id="spec-size" class="vercel-select"></select>
+              </div>
+
+              <div class="field-group field-full">
+                <label for="spec-qty">Quantity (Pieces)</label>
+                <div class="qty-row">
+                  <div class="qty-stepper">
+                    <button type="button" id="qty-minus" class="qty-btn" aria-label="Decrease quantity">&minus;</button>
+                    <input
+                      type="number"
+                      id="spec-qty"
+                      class="qty-input mono"
+                      value="50"
+                      min="1"
+                      max="100000"
+                    />
+                    <button type="button" id="qty-plus" class="qty-btn" aria-label="Increase quantity">+</button>
+                  </div>
+                  <div class="quick-qty-pills" aria-label="Quick quantity presets">
+                    <button type="button" class="preset-btn" data-qty="10">10</button>
+                    <button type="button" class="preset-btn" data-qty="50">50</button>
+                    <button type="button" class="preset-btn" data-qty="100">100</button>
+                    <button type="button" class="preset-btn" data-qty="250">250</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Cost Breakdown -->
+            <div class="cost-box" aria-live="polite">
+              <div class="cost-top">
+                <span class="cost-heading">Estimated Cost</span>
+                <span class="tier-status-badge" id="tier-status-badge">Wholesale Rate</span>
+              </div>
+
+              <div class="cost-lines">
+                <div class="cost-line">
+                  <span>Base Unit Rate</span>
+                  <span class="mono" id="cost-unit">₹0 / pc</span>
+                </div>
+                <div class="cost-line">
+                  <span>Base Subtotal (<span id="cost-qty-label">50</span> pcs)</span>
+                  <span class="mono" id="cost-subtotal">₹0</span>
+                </div>
+                <div class="cost-line" id="cost-adjustment-row">
+                  <span id="cost-adjustment-label">Tier Adjustment</span>
+                  <span class="mono" id="cost-adjustment-value">₹0</span>
+                </div>
+                <div class="cost-line">
+                  <span>GST (+5%)</span>
+                  <span class="mono" id="cost-gst">₹0</span>
+                </div>
+              </div>
+
+              <div class="cost-total-row">
+                <div>
+                  <span class="total-label">Total Payable <small>(incl. 5% GST)</small></span>
+                  <span class="shipping-note" id="cost-shipping-note">Shipping: On customer</span>
+                </div>
+                <span class="total-amount mono" id="cost-total">₹0</span>
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="form-actions">
+              <button type="button" id="add-quote-btn" class="btn btn-secondary">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M8 3V13M3 8H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+                <span>Add for Quotation</span>
+              </button>
+
+              <a
+                href="#"
+                id="whatsapp-btn"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-primary"
+              >
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="M20.5 11.8C20.5 16.55 16.65 20.4 11.9 20.4C10.38 20.4 8.95 20.01 7.71 19.32L3.5 20.5L4.71 16.41C3.94 15.12 3.5 13.52 3.5 11.8C3.5 7.05 7.35 3.2 12.1 3.2C16.85 3.2 20.5 7.05 20.5 11.8Z"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    d="M9.4 9.1C9.2 8.7 9 8.7 8.8 8.7H8.3C8.1 8.7 7.8 8.8 7.6 9.1C7.3 9.4 6.7 10 6.7 11.2C6.7 12.4 7.6 13.6 7.7 13.8C7.8 14 9.4 16.5 11.9 17.5C13.9 18.3 14.3 18.1 14.8 18.1C15.3 18 16.3 17.5 16.5 16.9C16.7 16.3 16.7 15.8 16.6 15.7C16.5 15.6 16.3 15.5 16 15.4C15.7 15.2 14.5 14.6 14.3 14.5C14.1 14.4 13.9 14.4 13.7 14.7C13.5 15 13 15.5 12.9 15.7C12.7 15.9 12.5 15.9 12.2 15.8C11.9 15.6 11 15.3 9.9 14.4C9.1 13.7 8.5 12.8 8.4 12.5C8.2 12.2 8.4 12 8.5 11.9C8.7 11.7 8.8 11.5 9 11.3C9.1 11.1 9.2 11 9.3 10.8C9.4 10.6 9.3 10.4 9.3 10.3C9.2 10.2 9.6 9.5 9.4 9.1Z"
+                    fill="currentColor"
+                  />
+                </svg>
+                <span>Talk to Agent on WhatsApp</span>
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quotation Builder / Bag -->
+    <section class="quote-section" id="quote-section" aria-label="Quotation Summary">
+      <div class="section-header-bar">
+        <div>
+          <h2>Quotation List</h2>
+          <p class="section-sub">Combine multiple linen items to calculate combined wholesale slabs &amp; discounts.</p>
+        </div>
+        <button type="button" id="clear-quote-btn" class="text-btn" hidden>Clear All</button>
+      </div>
+
+      <div class="quote-empty" id="quote-empty">
+        <p>No items added to your quotation list yet. Configure a product above and click <strong>Add for Quotation</strong>, or click <strong>Talk to Agent on WhatsApp</strong> directly.</p>
+      </div>
+
+      <div class="quote-filled" id="quote-filled" hidden>
+        <div class="quote-table-wrap">
+          <table class="quote-table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Specification</th>
+                <th>Size</th>
+                <th class="num">Qty</th>
+                <th class="num">Unit Rate</th>
+                <th class="num">Base Amount</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="quote-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="quote-summary-footer">
+          <div class="quote-summary-notes">
+            <span class="tier-status-badge" id="bag-tier-badge">Wholesale Rate</span>
+            <p id="bag-shipping-note" class="shipping-note">Shipping: On customer</p>
+          </div>
+
+          <div class="quote-totals-block">
+            <div class="cost-line">
+              <span>Combined Base Subtotal</span>
+              <span class="mono" id="bag-subtotal">₹0</span>
+            </div>
+            <div class="cost-line">
+              <span id="bag-adj-label">Tier Adjustment</span>
+              <span class="mono" id="bag-adj-val">₹0</span>
+            </div>
+            <div class="cost-line">
+              <span>GST (+5%)</span>
+              <span class="mono" id="bag-gst">₹0</span>
+            </div>
+            <div class="cost-line grand">
+              <span>Grand Estimated Total</span>
+              <span class="mono" id="bag-total">₹0</span>
+            </div>
+
+            <a
+              href="#"
+              id="bag-whatsapp-btn"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-primary btn-full"
+            >
+              <span>Talk to Agent with Full Quotation on WhatsApp</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>&copy; <span id="footer-year">2026</span> ROOST Hotel Linen</span>
+      <span class="footer-sep">&middot;</span>
+      <span>Pure White 100% Cotton Hospitality Supply</span>
+      <span class="footer-sep">&middot;</span>
+      <span>Indicative wholesale pricing (+5% GST)</span>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
