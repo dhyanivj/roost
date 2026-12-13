@@ -7,6 +7,7 @@
 ## 1. Project Overview
 
 - **Brand:** Roost — *Hotel Luxury by House of Owlet*
+- **Repository:** https://github.com/dhyanivj/roost.git (branch `main`)
 - **Product Domain:** B2B wholesale supply of **Pure White 100% Cotton Hotel Linen**
 - **Tech Stack:** Zero-build static **HTML + CSS + Vanilla JavaScript** (`index.html`, `styles.css`, `app.js`)
 - **UI & Visual Direction:**
@@ -134,3 +135,5 @@ All products share **Color: Pure White** and heavy-duty stitching using **100% c
   - Upgraded `.category-tabs` in `index.html` and `styles.css` from text-only pills to 5 clickable pure black-and-white preview cards (`.cat-card-thumb` + `.cat-card-body`) displaying each category's studio image above its title and starting price (`From ₹420`, `From ₹115`, `From ₹950`, `From ₹780`, `From ₹320`).
 - **2026-12-13 (Larger Header Logo):**
   - Increased `.brand-logo` in `styles.css` to `120px` height on desktop (`84px` on mobile) and changed `.site-header` to `position: relative` so the large centered logo doesn't obscure content while scrolling.
+- **2026-12-13 (Git Repository):**
+  - Initialized Git repository on `main`, connected `origin` to `https://github.com/dhyanivj/roost.git`, and pushed the project files.
