@@ -166,7 +166,7 @@
           </div>
           <div class="cat-card-body">
             <span class="cat-card-title">Bedsheet</span>
-            <span class="cat-card-meta mono">From ₹420</span>
+            <span class="cat-card-meta mono">From ₹263</span>
           </div>
         </button>
 
@@ -176,7 +176,7 @@
           </div>
           <div class="cat-card-body">
             <span class="cat-card-title">Pillow Cover</span>
-            <span class="cat-card-meta mono">From ₹115</span>
+            <span class="cat-card-meta mono">From ₹96</span>
           </div>
         </button>
 
@@ -196,7 +196,7 @@
           </div>
           <div class="cat-card-body">
             <span class="cat-card-title">Duvet Cover</span>
-            <span class="cat-card-meta mono">From ₹780</span>
+            <span class="cat-card-meta mono">From ₹677</span>
           </div>
         </button>
 
@@ -348,6 +348,16 @@
                 </div>
                 <span class="total-amount mono" id="cost-total">₹0</span>
               </div>
+
+              <div class="tier-progress-wrap">
+                <div class="tier-progress-meta">
+                  <span id="tier-progress-text">Add ₹50,000 more for Wholesale Rate</span>
+                  <span class="mono" id="tier-progress-pct">0%</span>
+                </div>
+                <div class="tier-progress-track">
+                  <div class="tier-progress-fill" id="tier-progress-fill"></div>
+                </div>
+              </div>
             </div>
 
             <!-- Actions -->
@@ -429,6 +439,15 @@
           <div class="quote-summary-notes">
             <span class="tier-status-badge" id="bag-tier-badge">Wholesale Rate</span>
             <p id="bag-shipping-note" class="shipping-note">Shipping: On customer</p>
+            <div class="tier-progress-wrap">
+              <div class="tier-progress-meta">
+                <span id="bag-progress-text">Combined slab progress</span>
+                <span class="mono" id="bag-progress-pct">0%</span>
+              </div>
+              <div class="tier-progress-track">
+                <div class="tier-progress-fill" id="bag-progress-fill"></div>
+              </div>
+            </div>
           </div>
 
           <div class="quote-totals-block">
@@ -450,12 +469,21 @@
             </div>
 
             <div class="bag-actions-stack">
-              <button type="button" id="bag-pdf-btn" class="btn btn-secondary btn-full">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <path d="M8 2.5V10M8 10L5 7M8 10L11 7M3 13H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                <span>Download Quotation PDF</span>
-              </button>
+              <div class="bag-actions-row">
+                <button type="button" id="bag-pdf-btn" class="btn btn-secondary">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M8 2.5V10M8 10L5 7M8 10L11 7M3 13H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <span>Download PDF</span>
+                </button>
+
+                <button type="button" id="bag-copy-link-btn" class="btn btn-secondary">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M6.5 9.5L9.5 6.5M7 4.5L8.2 3.3C9.4 2.1 11.4 2.1 12.6 3.3C13.8 4.5 13.8 6.5 12.6 7.7L11.4 8.9M9 11.5L7.8 12.7C6.6 13.9 4.6 13.9 3.4 12.7C2.2 11.5 2.2 9.5 3.4 8.3L4.6 7.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <span>Copy Quote Link</span>
+                </button>
+              </div>
 
               <a
                 href="#"

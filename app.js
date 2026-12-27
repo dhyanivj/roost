@@ -154,11 +154,77 @@ const TERMS_TRANSLATIONS = {
   }
 };
 
+const PRODUCT_CONFIG = {
+  "ONLY BEDSHEET": { stitching: 18, packaging: 3 },
+  "SINGLE PILLOW COVER": { stitching: 18, packaging: 1 },
+  "DUVET COVER": { stitching: 105.5, packaging: 6 }
+};
+
+// Rates already include +3 transport per meter
+const FABRIC_RATES = {
+  "210 TC PLAIN":      { WHITE: 193, LIGHT: 201, MEDIUM: 205, DARK: 213 },
+  "300 TC PLAIN":      { WHITE: 233, LIGHT: 243, MEDIUM: 249, DARK: 255 },
+  "400 TC PLAIN":      { WHITE: 289, LIGHT: 299, MEDIUM: 305, DARK: 311 },
+  "210 TC STRIPE 1CM": { WHITE: 177, LIGHT: 189, MEDIUM: 193, DARK: 201 },
+  "300 TC STRIPE 1CM": { WHITE: 235, LIGHT: 245, MEDIUM: 251, DARK: 257 },
+  "400 TC STRIPE 1CM": { WHITE: 295 }, // Only WHITE rate exists in sheet
+  "300 TC STRIPE 2CM": { WHITE: 239, LIGHT: 249, MEDIUM: 253, DARK: 261 }
+};
+
+const MTR_REQUIREMENT = {
+  'SUPER KING (108" X 108")': 2.85,
+  'KING (100" X 108")': 2.64,
+  'SUPER QUEEN (90" X 108")': 2.38,
+  'SINGLE JUMBO (60" X 90")': 1.29,
+  'SINGLE STANDARD (54" X 90")': 1.19,
+  'PILLOW COVER (17" X 27")': 0.37,
+  'PILLOW COVER (20" X 30") WITHOUT BORDER': 0.4,
+  'PILLOW COVER (20" X 30") WITH BORDER': 0.5,
+  'DUVET COVER (60" X 90") SINGLE': 2.75,
+  'DUVET COVER (90" X 100") DOUBLE': 4.45,
+  'DUVET COVER (90" 108") SUPER QUEEN': 4.91
+};
+
+function calculateProductRate(product, threadCount, shade, size) {
+  const { stitching, packaging } = PRODUCT_CONFIG[product];
+  const mtr = MTR_REQUIREMENT[size];
+  const ratePerMtr = FABRIC_RATES[threadCount]?.[shade];
+
+  if (mtr == null || ratePerMtr == null) {
+    return null;
+  }
+
+  const fabric = mtr * ratePerMtr;
+  const baseCost = fabric + stitching + packaging;
+  const overhead = baseCost * 1.075; // +7.5%
+  const glr = Math.ceil(overhead / 0.95); // ROUNDUP(overhead / 0.95)
+
+  return {
+    mtrRequirement: mtr,
+    fabric: Number(fabric.toFixed(2)),
+    stitching,
+    packaging,
+    overhead: Number(overhead.toFixed(5)),
+    glr
+  };
+}
+
+function computeCatalogUnitRate(cat, threadObj, styleObj, sizeObj) {
+  if (cat.calcProduct) {
+    const fabricKey = `${threadObj.code} ${styleObj.code}`;
+    const res = calculateProductRate(cat.calcProduct, fabricKey, cat.shade || "WHITE", sizeObj.mtrKey);
+    return res ? res.glr : 0;
+  }
+  return Math.round(sizeObj.basePrice * threadObj.multiplier * styleObj.multiplier);
+}
+
 const CATALOG = {
   bedsheet: {
     name: "Bedsheet",
     title: "Hotel Cotton Bedsheet",
     sku: "ROOST-BS-100",
+    calcProduct: "ONLY BEDSHEET",
+    shade: "WHITE",
     image: "assets/white-bedsheet.jpg",
     imageAlt: "Pure white plain 100% cotton hotel bedsheet",
     stitching: 'Heavy duty 4-sided 1" stitched with 100% cotton thread  ',
@@ -166,37 +232,44 @@ const CATALOG = {
     styleLabel: "Style",
     defaultQty: 1,
     threads: [
-      { label: "210 TC (100% Cotton)", multiplier: 1.0 },
-      { label: "240 TC (100% Cotton)", multiplier: 1.12 },
-      { label: "300 TC (100% Cotton)", multiplier: 1.28 },
-      { label: "400 TC (100% Cotton)", multiplier: 1.54 }
+      { label: "210 TC (100% Cotton)", code: "210 TC" },
+      { label: "300 TC (100% Cotton)", code: "300 TC" },
+      { label: "400 TC (100% Cotton)", code: "400 TC" }
     ],
     styles: [
       {
         label: "Plain",
-        multiplier: 1.0,
+        code: "PLAIN",
         image: "assets/white-bedsheet.jpg",
         imageAlt: "Pure white plain 100% cotton hotel bedsheet"
       },
       {
         label: "1cm Satin Stripe",
-        multiplier: 1.08,
+        code: "STRIPE 1CM",
         image: "assets/stripe-bedsheet.jpg",
         imageAlt: "Pure white 1cm satin stripe 100% cotton hotel bedsheet"
+      },
+      {
+        label: "2cm Satin Stripe",
+        code: "STRIPE 2CM",
+        image: "assets/stripe-bedsheet.jpg",
+        imageAlt: "Pure white 2cm satin stripe 100% cotton hotel bedsheet"
       }
     ],
     sizes: [
-      { name: "Super King", dims: '108" × 108"', basePrice: 890 },
-      { name: "King", dims: '100" × 108"', basePrice: 810 },
-      { name: "Queen / S.Q", dims: '90" × 108"', basePrice: 720 },
-      { name: "Single Jumbo", dims: '60" × 90"', basePrice: 470 },
-      { name: "Single Standard", dims: '54" × 90"', basePrice: 420 }
+      { name: "Super King", dims: '108" × 108"', mtrKey: 'SUPER KING (108" X 108")' },
+      { name: "King", dims: '100" × 108"', mtrKey: 'KING (100" X 108")' },
+      { name: "Super Queen", dims: '90" × 108"', mtrKey: 'SUPER QUEEN (90" X 108")' },
+      { name: "Single Jumbo", dims: '60" × 90"', mtrKey: 'SINGLE JUMBO (60" X 90")' },
+      { name: "Single Standard", dims: '54" × 90"', mtrKey: 'SINGLE STANDARD (54" X 90")' }
     ]
   },
   "pillow-cover": {
     name: "Pillow Cover",
     title: "Hotel Cotton Pillow Cover",
     sku: "ROOST-PC-200",
+    calcProduct: "SINGLE PILLOW COVER",
+    shade: "WHITE",
     image: "assets/pillow-cover.jpg",
     imageAlt: "Pure white 100% cotton hotel pillow covers",
     stitching: 'Heavy duty 4-sided 1" flange & envelope lock stitched with 100% cotton thread  ',
@@ -204,19 +277,19 @@ const CATALOG = {
     styleLabel: "Style",
     defaultQty: 200,
     threads: [
-      { label: "210 TC (100% Cotton)", multiplier: 1.0 },
-      { label: "240 TC (100% Cotton)", multiplier: 1.12 },
-      { label: "300 TC (100% Cotton)", multiplier: 1.28 },
-      { label: "400 TC (100% Cotton)", multiplier: 1.52 }
+      { label: "210 TC (100% Cotton)", code: "210 TC" },
+      { label: "300 TC (100% Cotton)", code: "300 TC" },
+      { label: "400 TC (100% Cotton)", code: "400 TC" }
     ],
     styles: [
-      { label: "Plain", multiplier: 1.0 },
-      { label: "1cm Satin Stripe", multiplier: 1.08 }
+      { label: "Plain", code: "PLAIN" },
+      { label: "1cm Satin Stripe", code: "STRIPE 1CM" },
+      { label: "2cm Satin Stripe", code: "STRIPE 2CM" }
     ],
     sizes: [
-      { name: "Standard", dims: '17" × 27"', basePrice: 115 },
-      { name: "Queen", dims: '18" × 28"', basePrice: 130 },
-      { name: "King", dims: '20" × 30"', basePrice: 155 }
+      { name: "Standard", dims: '17" × 27"', mtrKey: 'PILLOW COVER (17" X 27")' },
+      { name: "King (Without Border)", dims: '20" × 30"', mtrKey: 'PILLOW COVER (20" X 30") WITHOUT BORDER' },
+      { name: "King (With Border)", dims: '20" × 30"', mtrKey: 'PILLOW COVER (20" X 30") WITH BORDER' }
     ]
   },
   "comforter-duvet": {
@@ -250,6 +323,8 @@ const CATALOG = {
     name: "Duvet Cover",
     title: "Hotel Cotton Duvet Cover",
     sku: "ROOST-DC-400",
+    calcProduct: "DUVET COVER",
+    shade: "WHITE",
     image: "assets/duvet-cover.jpg",
     imageAlt: "Pure white 100% cotton hotel duvet cover",
     stitching: 'Heavy duty 4-sided 1" stitched with corner ties & 100% cotton thread  ',
@@ -257,19 +332,19 @@ const CATALOG = {
     styleLabel: "Style",
     defaultQty: 50,
     threads: [
-      { label: "210 TC (100% Cotton)", multiplier: 1.0 },
-      { label: "300 TC (100% Cotton)", multiplier: 1.28 },
-      { label: "400 TC (100% Cotton)", multiplier: 1.54 }
+      { label: "210 TC (100% Cotton)", code: "210 TC" },
+      { label: "300 TC (100% Cotton)", code: "300 TC" },
+      { label: "400 TC (100% Cotton)", code: "400 TC" }
     ],
     styles: [
-      { label: "Plain", multiplier: 1.0 },
-      { label: "1cm Satin Stripe", multiplier: 1.08 }
+      { label: "Plain", code: "PLAIN" },
+      { label: "1cm Satin Stripe", code: "STRIPE 1CM" },
+      { label: "2cm Satin Stripe", code: "STRIPE 2CM" }
     ],
     sizes: [
-      { name: "Super King", dims: '108" × 108"', basePrice: 1580 },
-      { name: "King", dims: '100" × 108"', basePrice: 1420 },
-      { name: "Queen / S.Q", dims: '90" × 108"', basePrice: 1250 },
-      { name: "Single", dims: '60" × 90"', basePrice: 780 }
+      { name: "Single", dims: '60" × 90"', mtrKey: 'DUVET COVER (60" X 90") SINGLE' },
+      { name: "Double", dims: '90" × 100"', mtrKey: 'DUVET COVER (90" X 100") DOUBLE' },
+      { name: "Super Queen", dims: '90" × 108"', mtrKey: 'DUVET COVER (90" 108") SUPER QUEEN' }
     ]
   },
   pillow: {
@@ -336,6 +411,9 @@ const costAdjustmentValue = document.getElementById("cost-adjustment-value");
 const costGst = document.getElementById("cost-gst");
 const costTotal = document.getElementById("cost-total");
 const costShippingNote = document.getElementById("cost-shipping-note");
+const tierProgressText = document.getElementById("tier-progress-text");
+const tierProgressPct = document.getElementById("tier-progress-pct");
+const tierProgressFill = document.getElementById("tier-progress-fill");
 const whatsappBtn = document.getElementById("whatsapp-btn");
 const addQuoteBtn = document.getElementById("add-quote-btn");
 const singlePdfBtn = document.getElementById("single-pdf-btn");
@@ -356,8 +434,12 @@ const bagAdjLabel = document.getElementById("bag-adj-label");
 const bagAdjVal = document.getElementById("bag-adj-val");
 const bagGst = document.getElementById("bag-gst");
 const bagTotal = document.getElementById("bag-total");
+const bagProgressText = document.getElementById("bag-progress-text");
+const bagProgressPct = document.getElementById("bag-progress-pct");
+const bagProgressFill = document.getElementById("bag-progress-fill");
 const bagWhatsappBtn = document.getElementById("bag-whatsapp-btn");
 const bagPdfBtn = document.getElementById("bag-pdf-btn");
+const bagCopyLinkBtn = document.getElementById("bag-copy-link-btn");
 const toastEl = document.getElementById("toast");
 
 // Helpers
@@ -435,6 +517,28 @@ function renderRegionalTerms(langKey) {
   });
 }
 
+function syncAvailableStyles(cat) {
+  const prevStyleIdx = selectStyle.value;
+  const threadObj = cat.threads[Number(selectThread.value) || 0];
+  selectStyle.innerHTML = "";
+
+  cat.styles.forEach((s, idx) => {
+    if (cat.calcProduct) {
+      const fabricKey = `${threadObj.code} ${s.code}`;
+      if (FABRIC_RATES[fabricKey]?.[cat.shade || "WHITE"] == null) {
+        return;
+      }
+    }
+    const opt = document.createElement("option");
+    opt.value = String(idx);
+    opt.textContent = s.label;
+    selectStyle.appendChild(opt);
+  });
+
+  const stillValid = [...selectStyle.options].some((o) => o.value === prevStyleIdx);
+  selectStyle.value = stillValid ? prevStyleIdx : (selectStyle.options[0]?.value || "0");
+}
+
 // Populate Configurator for Active Category
 function loadCategory(categoryKey) {
   activeCategory = categoryKey;
@@ -464,18 +568,10 @@ function loadCategory(categoryKey) {
     opt.textContent = t.label;
     selectThread.appendChild(opt);
   });
-  // Default Bedsheet to 400 TC or 210 TC (select 210 TC first or 400 TC if user prefers—210 TC is index 0)
   selectThread.value = "0";
 
-  // Populate Style select
-  selectStyle.innerHTML = "";
-  cat.styles.forEach((s, idx) => {
-    const opt = document.createElement("option");
-    opt.value = String(idx);
-    opt.textContent = s.label;
-    selectStyle.appendChild(opt);
-  });
-  selectStyle.value = "0";
+  // Populate Style select (filtered by valid FABRIC_RATES when applicable)
+  syncAvailableStyles(cat);
 
   // Populate Size select
   selectSize.innerHTML = "";
@@ -499,7 +595,7 @@ function getCurrentSelection() {
   const sizeObj = cat.sizes[Number(selectSize.value) || 0];
   const qty = Math.max(1, parseInt(inputQty.value, 10) || 1);
 
-  const unitRate = Math.round(sizeObj.basePrice * threadObj.multiplier * styleObj.multiplier);
+  const unitRate = computeCatalogUnitRate(cat, threadObj, styleObj, sizeObj);
   const baseSubtotal = unitRate * qty;
   const tier = calculateTier(baseSubtotal);
   const gst = tier.adjustedSubtotal * 0.05;
@@ -522,6 +618,46 @@ function getCurrentSelection() {
   };
 }
 
+function triggerAnim(el, className) {
+  if (!el) return;
+  el.classList.remove(className);
+  void el.offsetWidth;
+  el.classList.add(className);
+}
+
+function updateTierProgress(baseSubtotal, textEl, pctEl, fillEl) {
+  if (!textEl || !pctEl || !fillEl) return;
+
+  fillEl.classList.remove("tier-wholesale", "tier-bulk");
+
+  if (baseSubtotal < 50000) {
+    const pct = Math.min(99, Math.max(4, Math.round((baseSubtotal / 50000) * 100)));
+    const remaining = Math.max(0, 50000 - baseSubtotal);
+    textEl.textContent = `Add ${formatINR(remaining)} more for Wholesale MOV (avoid 15% premium)`;
+    pctEl.textContent = `${pct}%`;
+    fillEl.style.width = `${pct}%`;
+  } else if (baseSubtotal < 100000) {
+    const pct = Math.min(99, Math.max(15, Math.round((baseSubtotal / 100000) * 100)));
+    const remaining = Math.max(0, 100000 - baseSubtotal);
+    textEl.textContent = `Add ${formatINR(remaining)} more to unlock Additional 3% Off`;
+    pctEl.textContent = `${pct}%`;
+    fillEl.style.width = `${pct}%`;
+    fillEl.classList.add("tier-wholesale");
+  } else if (baseSubtotal < 300000) {
+    const pct = Math.min(99, Math.max(33, Math.round((baseSubtotal / 300000) * 100)));
+    const remaining = Math.max(0, 300000 - baseSubtotal);
+    textEl.textContent = `Add ${formatINR(remaining)} more to unlock Additional 5% Off`;
+    pctEl.textContent = `${pct}%`;
+    fillEl.style.width = `${pct}%`;
+    fillEl.classList.add("tier-bulk");
+  } else {
+    textEl.textContent = "Maximum 5% Bulk Discount Unlocked!";
+    pctEl.textContent = "100%";
+    fillEl.style.width = "100%";
+    fillEl.classList.add("tier-bulk");
+  }
+}
+
 function updateConfiguratorCost() {
   const sel = getCurrentSelection();
   const cat = CATALOG[activeCategory];
@@ -532,6 +668,7 @@ function updateConfiguratorCost() {
   const targetAlt = (styleObj && styleObj.imageAlt) || cat.imageAlt;
   if (!productImage.getAttribute("src") || productImage.getAttribute("src") !== targetImage) {
     productImage.src = targetImage;
+    triggerAnim(productImage, "is-switching");
   }
   productImage.alt = targetAlt;
   productImage.classList.toggle("bed-shot", activeCategory === "bedsheet");
@@ -565,7 +702,9 @@ function updateConfiguratorCost() {
 
   costGst.textContent = formatINR(sel.gst);
   costTotal.textContent = formatINR(sel.total);
+  triggerAnim(costTotal, "is-updated");
   costShippingNote.textContent = sel.tier.shipping;
+  updateTierProgress(sel.baseSubtotal, tierProgressText, tierProgressPct, tierProgressFill);
 
   // Update WhatsApp Direct Link
   const waMessage = [
@@ -588,9 +727,126 @@ function updateConfiguratorCost() {
   whatsappBtn.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waMessage)}`;
 }
 
+// Quotation Persistence & Shareable URL Helpers
+const QUOTE_STORAGE_KEY = "roost_quote_bag_v1";
+
+function resolveItemIndices(item) {
+  const cat = CATALOG[item.categoryKey];
+  if (!cat) return null;
+  const threadIdx = Number.isInteger(item.threadIdx)
+    ? item.threadIdx
+    : Math.max(0, cat.threads.findIndex((t) => t.label === item.threadLabel));
+  const styleIdx = Number.isInteger(item.styleIdx)
+    ? item.styleIdx
+    : Math.max(0, cat.styles.findIndex((s) => s.label === item.styleLabel));
+  const sizeIdx = Number.isInteger(item.sizeIdx)
+    ? item.sizeIdx
+    : Math.max(0, cat.sizes.findIndex((sz) => sz.name === item.sizeName));
+  return { threadIdx, styleIdx, sizeIdx };
+}
+
+function buildQuoteItem(catKey, threadIdx, styleIdx, sizeIdx, qty) {
+  const cat = CATALOG[catKey];
+  if (!cat) return null;
+  const tIdx = Math.min(Math.max(0, Number(threadIdx) || 0), cat.threads.length - 1);
+  const sIdx = Math.min(Math.max(0, Number(styleIdx) || 0), cat.styles.length - 1);
+  const szIdx = Math.min(Math.max(0, Number(sizeIdx) || 0), cat.sizes.length - 1);
+  const safeQty = Math.max(1, parseInt(qty, 10) || 1);
+
+  const threadObj = cat.threads[tIdx];
+  const styleObj = cat.styles[sIdx];
+  const sizeObj = cat.sizes[szIdx];
+  const unitRate = computeCatalogUnitRate(cat, threadObj, styleObj, sizeObj);
+
+  return {
+    categoryKey: catKey,
+    categoryName: cat.name,
+    threadIdx: tIdx,
+    styleIdx: sIdx,
+    sizeIdx: szIdx,
+    threadLabel: threadObj.label,
+    styleLabel: styleObj.label,
+    sizeName: sizeObj.name,
+    sizeDims: sizeObj.dims,
+    qty: safeQty,
+    unitRate
+  };
+}
+
+function saveQuoteBag() {
+  try {
+    const compact = quoteBag.map((item) => {
+      const idx = resolveItemIndices(item);
+      return {
+        c: item.categoryKey,
+        t: idx ? idx.threadIdx : 0,
+        s: idx ? idx.styleIdx : 0,
+        z: idx ? idx.sizeIdx : 0,
+        q: item.qty
+      };
+    });
+    localStorage.setItem(QUOTE_STORAGE_KEY, JSON.stringify(compact));
+  } catch (_) {
+    // Ignore storage quota or sandbox restrictions
+  }
+}
+
+function encodeShareQuery(items) {
+  return items
+    .map((item) => {
+      const idx = resolveItemIndices(item);
+      if (!idx) return null;
+      return `${item.categoryKey}:${idx.threadIdx}:${idx.styleIdx}:${idx.sizeIdx}:${item.qty}`;
+    })
+    .filter(Boolean)
+    .join(",");
+}
+
+function loadInitialQuoteBag() {
+  const params = new URLSearchParams(window.location.search);
+  const sharedParam = params.get("q");
+
+  if (sharedParam) {
+    const parsed = sharedParam
+      .split(",")
+      .map((chunk) => {
+        const [catKey, t, s, z, q] = chunk.split(":");
+        return buildQuoteItem(catKey, t, s, z, q);
+      })
+      .filter(Boolean);
+
+    if (parsed.length > 0) {
+      quoteBag.push(...parsed);
+      saveQuoteBag();
+      return { source: "shared", count: parsed.length };
+    }
+  }
+
+  try {
+    const raw = localStorage.getItem(QUOTE_STORAGE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      if (Array.isArray(saved)) {
+        saved.forEach((entry) => {
+          const item = buildQuoteItem(entry.c, entry.t, entry.s, entry.z, entry.q);
+          if (item) quoteBag.push(item);
+        });
+        if (quoteBag.length > 0) {
+          return { source: "storage", count: quoteBag.length };
+        }
+      }
+    }
+  } catch (_) {
+    // Ignore corrupted storage
+  }
+
+  return null;
+}
+
 // Quotation Bag Logic
 function renderQuoteBag() {
   headerQuoteCount.textContent = String(quoteBag.length);
+  saveQuoteBag();
 
   if (quoteBag.length === 0) {
     quoteEmpty.hidden = false;
@@ -615,7 +871,13 @@ function renderQuoteBag() {
       <td><strong>${item.categoryName}</strong></td>
       <td>${item.threadLabel.split(" (")[0]} · ${item.styleLabel}</td>
       <td class="mono">${item.sizeName} (${item.sizeDims})</td>
-      <td class="num">${item.qty}</td>
+      <td class="num">
+        <div class="bag-qty-stepper">
+          <button type="button" class="bag-qty-btn" data-action="dec" data-index="${index}" aria-label="Decrease ${item.categoryName} quantity">&minus;</button>
+          <input type="number" class="bag-qty-input mono" data-index="${index}" value="${item.qty}" min="1" max="100000" aria-label="Quantity for ${item.categoryName}" />
+          <button type="button" class="bag-qty-btn" data-action="inc" data-index="${index}" aria-label="Increase ${item.categoryName} quantity">+</button>
+        </div>
+      </td>
       <td class="num">${formatINR(item.unitRate)}</td>
       <td class="num"><strong>${formatINR(lineBase)}</strong></td>
       <td class="num"><button type="button" class="remove-item-btn" data-index="${index}">Remove</button></td>
@@ -643,6 +905,7 @@ function renderQuoteBag() {
 
   bagGst.textContent = formatINR(gst);
   bagTotal.textContent = formatINR(grandTotal);
+  updateTierProgress(combinedBase, bagProgressText, bagProgressPct, bagProgressFill);
 
   const lines = quoteBag.map(
     (item, i) =>
@@ -675,7 +938,10 @@ categoryTabs.forEach((tab) => {
   });
 });
 
-selectThread.addEventListener("change", updateConfiguratorCost);
+selectThread.addEventListener("change", () => {
+  syncAvailableStyles(CATALOG[activeCategory]);
+  updateConfiguratorCost();
+});
 selectStyle.addEventListener("change", updateConfiguratorCost);
 selectSize.addEventListener("change", updateConfiguratorCost);
 
@@ -689,13 +955,13 @@ inputQty.addEventListener("blur", () => {
 
 qtyMinus.addEventListener("click", () => {
   const current = parseInt(inputQty.value, 10) || 1;
-  inputQty.value = String(Math.max(1, current - 5));
+  inputQty.value = String(Math.max(1, current - 1));
   updateConfiguratorCost();
 });
 
 qtyPlus.addEventListener("click", () => {
   const current = parseInt(inputQty.value, 10) || 1;
-  inputQty.value = String(current + 5);
+  inputQty.value = String(current + 1);
   updateConfiguratorCost();
 });
 
@@ -722,6 +988,9 @@ addQuoteBtn.addEventListener("click", () => {
     quoteBag.push({
       categoryKey: sel.categoryKey,
       categoryName: sel.categoryName,
+      threadIdx: Number(selectThread.value) || 0,
+      styleIdx: Number(selectStyle.value) || 0,
+      sizeIdx: Number(selectSize.value) || 0,
       threadLabel: sel.threadLabel,
       styleLabel: sel.styleLabel,
       sizeName: sel.sizeName,
@@ -732,14 +1001,39 @@ addQuoteBtn.addEventListener("click", () => {
   }
 
   renderQuoteBag();
+  triggerAnim(headerQuoteCount, "is-bumped");
   showToast(`Added ${sel.qty} × ${sel.categoryName} (${sel.sizeName}) to quotation`);
 });
 
 quoteTbody.addEventListener("click", (e) => {
-  const btn = e.target.closest(".remove-item-btn");
-  if (!btn) return;
-  const idx = Number(btn.dataset.index);
+  const qtyBtn = e.target.closest(".bag-qty-btn");
+  if (qtyBtn) {
+    const idx = Number(qtyBtn.dataset.index);
+    const item = quoteBag[idx];
+    if (!item) return;
+    if (qtyBtn.dataset.action === "dec") {
+      item.qty = Math.max(1, item.qty - 1);
+    } else {
+      item.qty += 1;
+    }
+    renderQuoteBag();
+    return;
+  }
+
+  const removeBtn = e.target.closest(".remove-item-btn");
+  if (!removeBtn) return;
+  const idx = Number(removeBtn.dataset.index);
   quoteBag.splice(idx, 1);
+  renderQuoteBag();
+});
+
+quoteTbody.addEventListener("change", (e) => {
+  const qtyInput = e.target.closest(".bag-qty-input");
+  if (!qtyInput) return;
+  const idx = Number(qtyInput.dataset.index);
+  const item = quoteBag[idx];
+  if (!item) return;
+  item.qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
   renderQuoteBag();
 });
 
@@ -1080,6 +1374,47 @@ bagPdfBtn.addEventListener("click", () => {
   downloadQuotationPdf(quoteBag, `Combined Quotation (${quoteBag.length} items)`);
 });
 
+if (bagCopyLinkBtn) {
+  bagCopyLinkBtn.addEventListener("click", () => {
+    if (quoteBag.length === 0) {
+      showToast("Add items to your quotation list first");
+      return;
+    }
+    const baseUrl = window.location.href.split("?")[0].split("#")[0];
+    const shareUrl = `${baseUrl}?q=${encodeShareQuery(quoteBag)}`;
+
+    const finishCopy = () => {
+      showToast("Shareable quote link copied!");
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shareUrl).then(finishCopy).catch(() => {
+        const ta = document.createElement("textarea");
+        ta.value = shareUrl;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        finishCopy();
+      });
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = shareUrl;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      finishCopy();
+    }
+  });
+}
+
 headerQuoteBtn.addEventListener("click", () => {
   quoteSection.scrollIntoView({ behavior: "smooth", block: "start" });
 });
@@ -1093,4 +1428,11 @@ if (headerTermsBtn && termsSidebar) {
 // Initialize on load (Hindi Terms + Bedsheet open by default)
 renderRegionalTerms("hi");
 loadCategory("bedsheet");
+const initBagStatus = loadInitialQuoteBag();
 renderQuoteBag();
+if (initBagStatus && initBagStatus.source === "shared") {
+  showToast(`Loaded shared quotation (${initBagStatus.count} items)`);
+  setTimeout(() => {
+    quoteSection.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 200);
+}

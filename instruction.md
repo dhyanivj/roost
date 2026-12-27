@@ -169,3 +169,17 @@ All products share **Color: Pure White** and heavy-duty stitching using **100% c
   - Replaced the monochrome black-and-white palette in `styles.css` with Roost's warm hospitality palette: warm ivory background (`#fcfaf7`), Roost Espresso brand accent (`#5c3419` for active category cards, size pills, cost box, and totals), WhatsApp/Botanical Green (`#16a34a` / `#15803d` for WhatsApp CTAs, Pure White verified checkmark, "Made to Spec", and wholesale met badges), and warm Amber (`#b45309` on `#fffbeb` for the Sampling `< ₹50,000` tier). Removed `grayscale(100%)` from all product and banner images so photos render in natural color.
 - **2026-12-27 (Removed Standard Size Reference Box):**
   - Removed `#size-reference-box` / `renderSizeReferenceGrid()` from `index.html`, `app.js`, and `styles.css` to keep size selection solely in the `#spec-size` form dropdown.
+- **2026-12-27 (Pillow Quantity Stepper = 1):**
+  - Updated `qtyMinus` and `qtyPlus` in `app.js` so **Pillow** increments/decrements by `1` (other categories remain `5`).
+- **2026-12-27 (Interactive Tier Progress Bar & Micro-Animations):**
+  - Added animated wholesale slab progress bars (`updateTierProgress` in `app.js`) inside `.cost-box` and `.quote-summary-notes` showing exact remaining amount to unlock MOV (`₹50,000`), `3% Off` (`₹1,00,000`), and `5% Off` (`₹3,00,000`).
+  - Added slate-blue (`--slate: #1e3a5f`) and amber-gold accents, top accent borders on cards, tactile press feedback (`scale(0.97)`), and CSS keyframe animations (`imageReveal`, `pricePop`, `badgePop`, `toastIn`, `rowSlideIn`) with `prefers-reduced-motion` support.
+- **2026-12-27 (All Categories Quantity Stepper = 1):**
+  - Updated `qtyMinus` and `qtyPlus` in `app.js` so `+` and `-` always step by `1` across every product category.
+- **2026-12-27 (Inline Quotation Qty Editing, localStorage Auto-Save & Shareable Quote URL):**
+  - Added inline `-` / `+` and numeric quantity editing (`.bag-qty-stepper`, `.bag-qty-input`) inside `#quote-tbody` in `app.js` & `styles.css`.
+  - Added `localStorage` persistence (`roost_quote_bag_v1`) via `saveQuoteBag()` / `loadInitialQuoteBag()` so the Quotation List survives page reloads.
+  - Added **Copy Quote Link** (`#bag-copy-link-btn`) in `index.html` & `app.js` encoding items into `?q=category:threadIdx:styleIdx:sizeIdx:qty,...` and hydrating shared links on load.
+- **2026-12-27 (Production GLR Pricing Formula & Meterage Table):**
+  - Integrated `PRODUCT_CONFIG`, `FABRIC_RATES` (`210/300/400 TC` × `PLAIN / STRIPE 1CM / STRIPE 2CM` across `WHITE / LIGHT / MEDIUM / DARK`), `MTR_REQUIREMENT`, and `calculateProductRate()` (`baseCost = fabric + stitching + packaging`, `overhead = baseCost * 1.075`, `glr = Math.ceil(overhead / 0.95)`) into `app.js` for **Bedsheet** (`ONLY BEDSHEET`), **Pillow Cover** (`SINGLE PILLOW COVER`), and **Duvet Cover** (`DUVET COVER`) using `WHITE` shade by default.
+  - Added `syncAvailableStyles()` so invalid TC/Style combos (e.g., `210 TC STRIPE 2CM`, `400 TC STRIPE 2CM`) are filtered dynamically. Updated `"From ₹..."` card labels in `index.html`.
