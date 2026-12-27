@@ -23,6 +23,7 @@ import {
 } from "@/lib/linenData";
 import { saveInquiry, subscribeToFabricRates } from "@/lib/ratesService";
 import { PdfQuoteItem, downloadQuotationPdf } from "@/lib/pdfExport";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
 interface PendingPdfRequest {
   items: PdfQuoteItem[];
@@ -521,12 +522,46 @@ export default function RoostCatalogApp() {
   const shortThread = threadObj.label.split(" (")[0];
 
   return (
-    <>
-      {/* Top Centered Header */}
-      <header className="site-header">
+    <div className="home-redesign">
+      {/* Floating Pill Navbar */}
+      <header className="site-header home-header">
         <div className="header-inner">
-          <div className="header-side header-left">
-            <span className="mono-tag">HOSPITALITY B2B</span>
+          <a href="#" className="logo-lockup" aria-label="Roost — Hotel Luxury by House of Owlet">
+            <img src="/assets/logo.png" alt="Roost — Hotel Luxury by House of Owlet" className="brand-logo" />
+          </a>
+
+          <nav className="home-nav-links" aria-label="Primary Navigation">
+            <button
+              type="button"
+              onClick={() =>
+                document.getElementById("configurator-section")?.scrollIntoView({ behavior: "smooth", block: "start" })
+              }
+            >
+              Products
+            </button>
+            <button
+              type="button"
+              onClick={() => quoteSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            >
+              Quotation
+            </button>
+            <button
+              type="button"
+              onClick={() => termsSidebarRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            >
+              Terms
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                document.getElementById("policy-banner-section")?.scrollIntoView({ behavior: "smooth", block: "start" })
+              }
+            >
+              Wholesale Policy
+            </button>
+          </nav>
+
+          <div className="home-header-actions">
             <button
               type="button"
               id="header-terms-btn"
@@ -536,13 +571,6 @@ export default function RoostCatalogApp() {
             >
               <span>Terms</span>
             </button>
-          </div>
-
-          <a href="#" className="logo-lockup" aria-label="Roost — Hotel Luxury by House of Owlet">
-            <img src="/assets/logo.png" alt="Roost — Hotel Luxury by House of Owlet" className="brand-logo" />
-          </a>
-
-          <div className="header-side header-right">
             <button
               type="button"
               id="header-quote-btn"
@@ -551,7 +579,11 @@ export default function RoostCatalogApp() {
               onClick={() => quoteSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
             >
               <span>Quotation</span>
-              <span key={badgeAnimKey} className={`quote-count${badgeAnimKey > 0 ? " is-bumped" : ""}`} id="header-quote-count">
+              <span
+                key={badgeAnimKey}
+                className={`quote-count${badgeAnimKey > 0 ? " is-bumped" : ""}`}
+                id="header-quote-count"
+              >
                 {quoteBag.length}
               </span>
             </button>
@@ -560,73 +592,170 @@ export default function RoostCatalogApp() {
       </header>
 
       <div className="app-layout">
-        {/* Fixed Left Sidebar: Terms & Conditions */}
-        <aside ref={termsSidebarRef} id="terms-sidebar" className="terms-sidebar" aria-label="Terms and Conditions">
-          <div className="terms-sidebar-head">
-            <h2>Terms &amp; Conditions</h2>
-            <span className="mono-tag">COMMERCIAL POLICY</span>
-          </div>
+        <div className="main-shell">
+          <main className="home-page-stack">
+            {/* 1. Sage Mint Full-Bleed Hero */}
+            <section className="home-hero-band" aria-label="Roost Wholesale Hotel Linen">
+              <div className="home-hero-content">
+                <div>
+                  <span className="home-eyebrow-pill">
+                    <span className="home-eyebrow-dot" aria-hidden="true" />
+                    Direct Mill-to-Hotel{ratesLive ? " · Live Rates" : " · Wholesale"}
+                  </span>
+                  <h1 className="home-hero-title">
+                    Luxury hotel linen,{" "}
+                    <span className="home-hero-accent">quoted in seconds.</span>
+                  </h1>
+                  <p className="home-hero-desc">
+                    Configure pure white or custom-dyed 100% cotton bedsheets, pillow covers, duvets &amp; pillows.
+                    Instant wholesale slabs, branded PDF quotes &amp; direct WhatsApp ordering.
+                  </p>
+                  <div className="home-hero-ctas">
+                    <button
+                      type="button"
+                      className="home-btn-coral"
+                      onClick={() =>
+                        document
+                          .getElementById("configurator-section")
+                          ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                      }
+                    >
+                      <span>Configure &amp; Get Price</span>
+                      <span aria-hidden="true">&rarr;</span>
+                    </button>
+                    <a
+                      href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+                        "Hello Roost Team, I would like wholesale pricing and shade card details for hotel linen."
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="home-btn-wa-pill"
+                    >
+                      <WhatsAppIcon size={17} />
+                      <span>Connect with us</span>
+                    </a>
+                  </div>
+                  <div className="home-hero-trust">
+                    <span>100% Cotton</span>
+                    <span>Commercial Wash-Safe</span>
+                    <span>Pan-India Dispatch</span>
+                  </div>
+                </div>
 
-          <div className="terms-sidebar-body">
-            {/* English (EN) */}
-            <section className="terms-block" aria-label="English Terms and Conditions">
-              <div className="terms-block-header">
-                <h3>English</h3>
-                <span className="lang-pill">EN</span>
-              </div>
-              <ol className="terms-list" id="terms-english">
-                {ENGLISH_TERMS.map((term) => (
-                  <li key={term.label}>
-                    <strong>{term.label}</strong> {term.text}
-                  </li>
-                ))}
-              </ol>
-            </section>
-
-            {/* Locales (Hindi / Regional) */}
-            <section className="terms-block terms-block-regional" aria-label="Regional Terms and Conditions">
-              <div className="terms-block-header">
-                <span className="mono-tag">LOCALES</span>
-                <div className="select-wrap select-wrap-compact">
-                  <label htmlFor="language-select" className="sr-only">
-                    Select Indian Language
-                  </label>
-                  <select
-                    id="language-select"
-                    className="vercel-select"
-                    aria-label="Select Indian language for Terms and Conditions"
-                    value={locale}
-                    onChange={(e) => setLocale(e.target.value as LocaleKey)}
+                {/* Fixed-Ratio Editorial Photo Collage */}
+                <div className="home-hero-collage" aria-label="Quick Product Shortcuts">
+                  <button
+                    type="button"
+                    className="collage-card collage-main"
+                    onClick={() => {
+                      handleSelectCategory("bedsheet");
+                      document
+                        .getElementById("configurator-section")
+                        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}
                   >
-                    {LOCALE_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+                    <img src={CATALOG.bedsheet.image} alt="Roost hotel cotton bedsheet" />
+                    <span className="collage-badge-top">Best Seller</span>
+                    <div className="collage-chip">
+                      <strong>Hotel Cotton Bedsheets</strong>
+                      <span className="collage-price-pill">
+                        From {formatINR(getMinCatalogPrice("bedsheet", fabricRates, transportPerMeter))}
+                      </span>
+                    </div>
+                  </button>
+
+                  <div className="collage-pair">
+                    <button
+                      type="button"
+                      className="collage-card collage-mini"
+                      onClick={() => {
+                        handleSelectCategory("pillow-cover");
+                        document
+                          .getElementById("configurator-section")
+                          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }}
+                    >
+                      <img src={CATALOG["pillow-cover"].image} alt="Roost hotel pillow cover" />
+                      <div className="collage-chip">
+                        <strong>Pillow Cover</strong>
+                        <span className="collage-price-pill">
+                          {formatINR(getMinCatalogPrice("pillow-cover", fabricRates, transportPerMeter))}
+                        </span>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="collage-card collage-mini"
+                      onClick={() => {
+                        handleSelectCategory("duvet-cover");
+                        document
+                          .getElementById("configurator-section")
+                          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }}
+                    >
+                      <img src={CATALOG["duvet-cover"].image} alt="Roost hotel duvet cover" />
+                      <div className="collage-chip">
+                        <strong>Duvet Cover</strong>
+                        <span className="collage-price-pill">
+                          {formatINR(getMinCatalogPrice("duvet-cover", fabricRates, transportPerMeter))}
+                        </span>
+                      </div>
+                    </button>
+                  </div>
                 </div>
               </div>
-              <h3 id="regional-terms-title" className="regional-heading">
-                {regional.title}
-              </h3>
-              <ol className="terms-list" id="terms-regional">
-                {regional.items.map((item) => (
-                  <li key={item.label}>
-                    <strong>{item.label}</strong> {item.text}
-                  </li>
-                ))}
-              </ol>
-            </section>
-          </div>
-        </aside>
 
-        {/* Full-Width Right Workspace */}
-        <div className="main-shell">
-          <main className="page-container">
-            {/* Category Tabs + Product Configurator */}
-            <section className="catalog-section" aria-label="Product Configurator">
+              {/* 3-Color Full-Bleed Stat Highlight Band */}
+              <div className="home-stat-band">
+                <div className="stat-tile stat-tile-sage">
+                  <div>
+                    <div className="stat-num">₹50K</div>
+                    <div className="stat-label">Wholesale MOV · Up to 5% bulk off</div>
+                  </div>
+                </div>
+                <div className="stat-tile stat-tile-forest">
+                  <div>
+                    <div className="stat-num">100% Cotton</div>
+                    <div className="stat-label">Commercial wash-safe hotel linen</div>
+                  </div>
+                  <button
+                    type="button"
+                    className="stat-action-pill"
+                    onClick={() =>
+                      document
+                        .getElementById("configurator-section")
+                        ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                    }
+                  >
+                    Explore &rarr;
+                  </button>
+                </div>
+                <div className="stat-tile stat-tile-sand">
+                  <div>
+                    <div className="stat-num">Free Shipping</div>
+                    <div className="stat-label">On orders below ₹50,000</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* 2. Product Studio & Configurator (Full-Bleed White Band) */}
+            <section
+              id="configurator-section"
+              className="catalog-section home-band home-band-white"
+              aria-label="Product Configurator"
+            >
+              <div className="home-band-inner">
+                <div className="home-band-head">
+                  <div>
+                    <h2>Pick a category &amp; customize your quote</h2>
+                    <p>Click thread count, weave, and size to see live wholesale pricing instantly.</p>
+                  </div>
+                </div>
+
               <div className="category-tabs" role="tablist" aria-label="Hotel Linen Categories">
-                {CATEGORY_ORDER.map((catKey) => {
+                {CATEGORY_ORDER.map((catKey, idx) => {
                   const item = CATALOG[catKey];
                   const isActive = activeCategory === catKey;
                   const minPrice = getMinCatalogPrice(catKey, fabricRates, transportPerMeter);
@@ -659,9 +788,6 @@ export default function RoostCatalogApp() {
               <div className="configurator-card" role="tabpanel" id="configurator-panel">
                 <div className="config-photo-pane">
                   <div className="photo-frame">
-                    <span className="photo-tag">
-                      PURE WHITE · 100% COTTON{ratesLive ? " · LIVE RATES" : ""}
-                    </span>
                     <img
                       key={imgAnimKey}
                       id="product-image"
@@ -741,18 +867,7 @@ export default function RoostCatalogApp() {
                             rel="noopener noreferrer"
                             className="color-wa-btn"
                           >
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                              <path
-                                d="M20.5 11.8C20.5 16.55 16.65 20.4 11.9 20.4C10.38 20.4 8.95 20.01 7.71 19.32L3.5 20.5L4.71 16.41C3.94 15.12 3.5 13.52 3.5 11.8C3.5 7.05 7.35 3.2 12.1 3.2C16.85 3.2 20.5 7.05 20.5 11.8Z"
-                                stroke="currentColor"
-                                strokeWidth="1.9"
-                                strokeLinejoin="round"
-                              />
-                              <path
-                                d="M9.4 9.1C9.2 8.7 9 8.7 8.8 8.7H8.3C8.1 8.7 7.8 8.8 7.6 9.1C7.3 9.4 6.7 10 6.7 11.2C6.7 12.4 7.6 13.6 7.7 13.8C7.8 14 9.4 16.5 11.9 17.5C13.9 18.3 14.3 18.1 14.8 18.1C15.3 18 16.3 17.5 16.5 16.9C16.7 16.3 16.7 15.8 16.6 15.7C16.5 15.6 16.3 15.5 16 15.4C15.7 15.2 14.5 14.6 14.3 14.5C14.1 14.4 13.9 14.4 13.7 14.7C13.5 15 13 15.5 12.9 15.7C12.7 15.9 12.5 15.9 12.2 15.8C11.9 15.6 11 15.3 9.9 14.4C9.1 13.7 8.5 12.8 8.4 12.5C8.2 12.2 8.4 12 8.5 11.9C8.7 11.7 8.8 11.5 9 11.3C9.1 11.1 9.2 11 9.3 10.8C9.4 10.6 9.3 10.4 9.3 10.3C9.2 10.2 9.6 9.5 9.4 9.1Z"
-                                fill="currentColor"
-                              />
-                            </svg>
+                            <WhatsAppIcon size={14} />
                             <span>WhatsApp Team</span>
                           </a>
                         </div>
@@ -769,40 +884,36 @@ export default function RoostCatalogApp() {
                   {/* Interactive Controls */}
                   <form id="linen-form" className="config-form" onSubmit={(e) => e.preventDefault()}>
                     <div className="form-grid">
-                      <div className="field-group">
-                        <label htmlFor="spec-thread" id="label-thread">
-                          {cat.threadLabel}
-                        </label>
-                        <select
-                          id="spec-thread"
-                          className="vercel-select"
-                          value={threadIdx}
-                          onChange={(e) => handleThreadChange(Number(e.target.value))}
-                        >
+                      <div className="field-group field-full">
+                        <label id="label-thread">{cat.threadLabel}</label>
+                        <div className="chip-group" role="group" aria-labelledby="label-thread">
                           {cat.threads.map((t, idx) => (
-                            <option key={t.label} value={idx}>
-                              {t.label}
-                            </option>
+                            <button
+                              key={t.label}
+                              type="button"
+                              className={`spec-chip${threadIdx === idx ? " active" : ""}`}
+                              onClick={() => handleThreadChange(idx)}
+                            >
+                              {t.label.split(" (")[0]}
+                            </button>
                           ))}
-                        </select>
+                        </div>
                       </div>
 
-                      <div className="field-group">
-                        <label htmlFor="spec-style" id="label-style">
-                          {cat.styleLabel}
-                        </label>
-                        <select
-                          id="spec-style"
-                          className="vercel-select"
-                          value={safeStyleIdx}
-                          onChange={(e) => setStyleIdx(Number(e.target.value))}
-                        >
+                      <div className="field-group field-full">
+                        <label id="label-style">{cat.styleLabel}</label>
+                        <div className="chip-group" role="group" aria-labelledby="label-style">
                           {validStyleIndices.map((idx) => (
-                            <option key={cat.styles[idx].label} value={idx}>
+                            <button
+                              key={cat.styles[idx].label}
+                              type="button"
+                              className={`spec-chip${safeStyleIdx === idx ? " active" : ""}`}
+                              onClick={() => setStyleIdx(idx)}
+                            >
                               {cat.styles[idx].label}
-                            </option>
+                            </button>
                           ))}
-                        </select>
+                        </div>
                       </div>
 
                       <div className="field-group field-full">
@@ -1010,49 +1121,43 @@ export default function RoostCatalogApp() {
                         rel="noopener noreferrer"
                         className="btn btn-primary btn-whatsapp-wide"
                       >
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                          <path
-                            d="M20.5 11.8C20.5 16.55 16.65 20.4 11.9 20.4C10.38 20.4 8.95 20.01 7.71 19.32L3.5 20.5L4.71 16.41C3.94 15.12 3.5 13.52 3.5 11.8C3.5 7.05 7.35 3.2 12.1 3.2C16.85 3.2 20.5 7.05 20.5 11.8Z"
-                            stroke="currentColor"
-                            strokeWidth="1.75"
-                            strokeLinejoin="round"
-                          />
-                          <path
-                            d="M9.4 9.1C9.2 8.7 9 8.7 8.8 8.7H8.3C8.1 8.7 7.8 8.8 7.6 9.1C7.3 9.4 6.7 10 6.7 11.2C6.7 12.4 7.6 13.6 7.7 13.8C7.8 14 9.4 16.5 11.9 17.5C13.9 18.3 14.3 18.1 14.8 18.1C15.3 18 16.3 17.5 16.5 16.9C16.7 16.3 16.7 15.8 16.6 15.7C16.5 15.6 16.3 15.5 16 15.4C15.7 15.2 14.5 14.6 14.3 14.5C14.1 14.4 13.9 14.4 13.7 14.7C13.5 15 13 15.5 12.9 15.7C12.7 15.9 12.5 15.9 12.2 15.8C11.9 15.6 11 15.3 9.9 14.4C9.1 13.7 8.5 12.8 8.4 12.5C8.2 12.2 8.4 12 8.5 11.9C8.7 11.7 8.8 11.5 9 11.3C9.1 11.1 9.2 11 9.3 10.8C9.4 10.6 9.3 10.4 9.3 10.3C9.2 10.2 9.6 9.5 9.4 9.1Z"
-                            fill="currentColor"
-                          />
-                        </svg>
+                        <WhatsAppIcon size={17} />
                         <span>Talk to Agent on WhatsApp</span>
                       </a>
                     </div>
                   </form>
                 </div>
               </div>
+              </div>
             </section>
 
-            {/* Quotation Builder / Bag */}
-            <section ref={quoteSectionRef} className="quote-section" id="quote-section" aria-label="Quotation Summary">
-              <div className="section-header-bar">
-                <div>
-                  <h2>Quotation List</h2>
-                  <p className="section-sub">
-                    Combine multiple linen items to calculate combined wholesale slabs &amp; discounts.
-                  </p>
+            {/* 3. Quotation Builder / Bag (Full-Bleed Mist Blue Band) */}
+            <section
+              ref={quoteSectionRef}
+              className="quote-section home-band home-band-mist"
+              id="quote-section"
+              aria-label="Quotation Summary"
+            >
+              <div className="home-band-inner">
+                <div className="home-band-head">
+                  <div>
+                    <h2>Quotation List</h2>
+                    <p>Combine multiple linen items to calculate combined wholesale slabs &amp; discounts.</p>
+                  </div>
+                  {quoteBag.length > 0 && (
+                    <button
+                      type="button"
+                      id="clear-quote-btn"
+                      className="text-btn"
+                      onClick={() => {
+                        setQuoteBag([]);
+                        showToast("Quotation list cleared");
+                      }}
+                    >
+                      Clear All
+                    </button>
+                  )}
                 </div>
-                {quoteBag.length > 0 && (
-                  <button
-                    type="button"
-                    id="clear-quote-btn"
-                    className="text-btn"
-                    onClick={() => {
-                      setQuoteBag([]);
-                      showToast("Quotation list cleared");
-                    }}
-                  >
-                    Clear All
-                  </button>
-                )}
-              </div>
 
               {quoteBag.length === 0 ? (
                 <div className="quote-empty" id="quote-empty">
@@ -1269,18 +1374,7 @@ export default function RoostCatalogApp() {
                           rel="noopener noreferrer"
                           className="btn btn-primary btn-full"
                         >
-                          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                            <path
-                              d="M20.5 11.8C20.5 16.55 16.65 20.4 11.9 20.4C10.38 20.4 8.95 20.01 7.71 19.32L3.5 20.5L4.71 16.41C3.94 15.12 3.5 13.52 3.5 11.8C3.5 7.05 7.35 3.2 12.1 3.2C16.85 3.2 20.5 7.05 20.5 11.8Z"
-                              stroke="currentColor"
-                              strokeWidth="1.75"
-                              strokeLinejoin="round"
-                            />
-                            <path
-                              d="M9.4 9.1C9.2 8.7 9 8.7 8.8 8.7H8.3C8.1 8.7 7.8 8.8 7.6 9.1C7.3 9.4 6.7 10 6.7 11.2C6.7 12.4 7.6 13.6 7.7 13.8C7.8 14 9.4 16.5 11.9 17.5C13.9 18.3 14.3 18.1 14.8 18.1C15.3 18 16.3 17.5 16.5 16.9C16.7 16.3 16.7 15.8 16.6 15.7C16.5 15.6 16.3 15.5 16 15.4C15.7 15.2 14.5 14.6 14.3 14.5C14.1 14.4 13.9 14.4 13.7 14.7C13.5 15 13 15.5 12.9 15.7C12.7 15.9 12.5 15.9 12.2 15.8C11.9 15.6 11 15.3 9.9 14.4C9.1 13.7 8.5 12.8 8.4 12.5C8.2 12.2 8.4 12 8.5 11.9C8.7 11.7 8.8 11.5 9 11.3C9.1 11.1 9.2 11 9.3 10.8C9.4 10.6 9.3 10.4 9.3 10.3C9.2 10.2 9.6 9.5 9.4 9.1Z"
-                              fill="currentColor"
-                            />
-                          </svg>
+                          <WhatsAppIcon size={17} />
                           <span>Talk to Agent with Full Quotation on WhatsApp</span>
                         </a>
                       </div>
@@ -1288,10 +1382,83 @@ export default function RoostCatalogApp() {
                   </div>
                 </div>
               )}
+              </div>
             </section>
 
-            {/* Hero Banner & Pricing Policy */}
-            <section className="hero-section" aria-label="Roost Hotel Linen Banner">
+            {/* 4. Terms & Conditions (Warm Linen Sand Full-Bleed Band, above Hero Banner) */}
+            <div className="home-band home-band-sand">
+              <div className="home-band-inner">
+                <aside ref={termsSidebarRef} id="terms-sidebar" className="terms-sidebar" aria-label="Terms and Conditions">
+                  <div className="terms-sidebar-head">
+                    <div>
+                      <h2 style={{ fontSize: "clamp(26px, 3vw, 36px)", fontWeight: 800, letterSpacing: "-0.03em" }}>
+                        Terms &amp; Conditions
+                      </h2>
+                    </div>
+                  </div>
+
+              <div className="terms-sidebar-body">
+                {/* English (EN) */}
+                <section className="terms-block" aria-label="English Terms and Conditions">
+                  <div className="terms-block-header">
+                    <h3>English</h3>
+                    <span className="lang-pill">EN</span>
+                  </div>
+                  <ol className="terms-list" id="terms-english">
+                    {ENGLISH_TERMS.map((term) => (
+                      <li key={term.label}>
+                        <strong>{term.label}</strong> {term.text}
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+
+                {/* Locales (Hindi / Regional) */}
+                <section className="terms-block terms-block-regional" aria-label="Regional Terms and Conditions">
+                  <div className="terms-block-header">
+                    <span className="mono-tag">LOCALES</span>
+                    <div className="select-wrap select-wrap-compact">
+                      <label htmlFor="language-select" className="sr-only">
+                        Select Indian Language
+                      </label>
+                      <select
+                        id="language-select"
+                        className="vercel-select"
+                        aria-label="Select Indian language for Terms and Conditions"
+                        value={locale}
+                        onChange={(e) => setLocale(e.target.value as LocaleKey)}
+                      >
+                        {LOCALE_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <h3 id="regional-terms-title" className="regional-heading">
+                    {regional.title}
+                  </h3>
+                  <ol className="terms-list" id="terms-regional">
+                    {regional.items.map((item) => (
+                      <li key={item.label}>
+                        <strong>{item.label}</strong> {item.text}
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              </div>
+            </aside>
+              </div>
+            </div>
+
+            {/* 5. Editorial Brand Banner & Wholesale Policy (Deep Forest Full-Bleed Band) */}
+            <section
+              id="policy-banner-section"
+              className="hero-section home-band home-band-forest"
+              aria-label="Roost Hotel Linen Banner"
+            >
+              <div className="home-band-inner" style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
               <div className="hero-banner-card">
                 <div className="hero-media">
                   <img
@@ -1308,7 +1475,7 @@ export default function RoostCatalogApp() {
                 <div className="hero-copy-bar">
                   <div className="hero-title-block">
                     <p className="eyebrow">DIRECT MILL-TO-HOTEL SUPPLY</p>
-                    <h1>Pure White Hotel Linen, Built for Commercial Laundering.</h1>
+                    <h2>Pure White Hotel Linen, Built for Commercial Laundering.</h2>
                   </div>
                   <p className="hero-sub">
                     Heavy-duty 4-sided 1&Prime; stitched with 100% cotton thread. Configure bedsheets, pillow covers,
@@ -1358,6 +1525,7 @@ export default function RoostCatalogApp() {
                     </p>
                   </div>
                 </div>
+              </div>
               </div>
             </section>
           </main>
@@ -1518,6 +1686,6 @@ export default function RoostCatalogApp() {
           {toast}
         </div>
       )}
-    </>
+    </div>
   );
 }

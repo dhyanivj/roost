@@ -18,6 +18,7 @@ import {
 } from "@/lib/linenData";
 import { downloadQuotationPdf } from "@/lib/pdfExport";
 import { saveInquiry } from "@/lib/ratesService";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
 interface AdminQuotationPanelProps {
   savedRates: FabricRatesMap;
@@ -659,7 +660,8 @@ export default function AdminQuotationPanel({
                     </button>
                   </div>
                   <button type="button" className="btn btn-primary btn-full" onClick={handleOpenWhatsApp}>
-                    Send Quotation on WhatsApp
+                    <WhatsAppIcon size={17} />
+                    <span>Send Quotation on WhatsApp</span>
                   </button>
                 </div>
               </div>

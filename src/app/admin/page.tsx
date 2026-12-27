@@ -20,18 +20,11 @@ import {
   LEAD_STATUS_OPTIONS,
   LeadStatus,
   PriceHistoryEntry,
-  deleteInquiryLead,
-  saveAllFabricRates,
   subscribeToFabricRates,
   subscribeToInquiries,
   subscribeToPriceHistory,
-  updateAdminPasscode,
-  updateInquiryLead,
-  verifyAdminPasscode,
 } from "@/lib/ratesService";
 import AdminQuotationPanel from "@/components/AdminQuotationPanel";
-
-const ADMIN_SESSION_KEY = "roost_admin_authed_v1";
 
 type DraftRatesGrid = Record<FabricKey, Record<ShadeKey, string>>;
 
@@ -88,13 +81,20 @@ export default function AdminPage() {
   }
 
   useEffect(() => {
-    try {
-      if (sessionStorage.getItem(ADMIN_SESSION_KEY) === "1") {
-        setAuthed(true);
-      }
-    } catch {
-      // Ignore storage errors
-    }
+    let active = true;
+    fetch("/api/admin/auth")
+      .then((r) => r.json())
+      .then((data: { authed?: boolean }) => {
+        if (active && data.authed) {
+          setAuthed(true);
+        }
+      })
+      .catch(() => {
+        // Ignore session check failure
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -170,31 +170,28 @@ export default function AdminPage() {
 
     setAuthLoading(true);
     try {
-      const ok = await verifyAdminPasscode(passcodeInput);
-      if (!ok) {
-        setAuthError("Invalid passcode. Please try again.");
+      const resp = await fetch("/api/admin/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ passcode: passcodeInput }),
+      });
+      const data = (await resp.json()) as { ok?: boolean; error?: string };
+      if (!resp.ok || !data.ok) {
+        setAuthError(data.error || "Invalid passcode. Please try again.");
       } else {
-        try {
-          sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
-        } catch {
-          // Ignore storage error
-        }
         setAuthed(true);
         setPasscodeInput("");
       }
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : "Failed to verify passcode with Firebase.");
+      setAuthError(err instanceof Error ? err.message : "Failed to verify passcode.");
     } finally {
       setAuthLoading(false);
     }
   }
 
-  function handleLogout() {
-    try {
-      sessionStorage.removeItem(ADMIN_SESSION_KEY);
-    } catch {
-      // Ignore
-    }
+  async function handleLogout() {
+    await fetch("/api/admin/auth", { method: "DELETE" }).catch(() => {});
+    setLeadToolsUnlocked(false);
     setAuthed(false);
   }
 
@@ -245,8 +242,20 @@ export default function AdminPage() {
 
     setSaving(true);
     try {
-      const res = await saveAllFabricRates(numericRates, parsedTransport, changeNote);
-      if (res.changedCount === 0) {
+      const resp = await fetch("/api/admin/rates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          rates: numericRates,
+          transportPerMeter: parsedTransport,
+          note: changeNote,
+        }),
+      });
+      const res = (await resp.json()) as { ok?: boolean; changedCount?: number; error?: string };
+      if (!resp.ok || !res.ok) {
+        throw new Error(res.error || "Error saving rates");
+      }
+      if (!res.changedCount) {
         showToast("No price changes detected");
       } else {
         setChangeNote("");
@@ -263,7 +272,15 @@ export default function AdminPage() {
     e.preventDefault();
     setUpdatingPasscode(true);
     try {
-      await updateAdminPasscode(newPasscode);
+      const resp = await fetch("/api/admin/passcode", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ newPasscode }),
+      });
+      const res = (await resp.json()) as { ok?: boolean; error?: string };
+      if (!resp.ok || !res.ok) {
+        throw new Error(res.error || "Failed to update passcode");
+      }
       setNewPasscode("");
       showToast("Admin passcode updated in Firebase");
     } catch (err) {
@@ -289,7 +306,13 @@ export default function AdminPage() {
   async function handleLeadStatusChange(inquiryId: string, nextStatus: LeadStatus) {
     setSavingLeadId(inquiryId);
     try {
-      await updateInquiryLead(inquiryId, { status: nextStatus });
+      const resp = await fetch(`/api/admin/leads/${encodeURIComponent(inquiryId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const res = (await resp.json()) as { ok?: boolean; error?: string };
+      if (!resp.ok || !res.ok) throw new Error(res.error || "Failed to update lead status");
       const label = LEAD_STATUS_OPTIONS.find((o) => o.value === nextStatus)?.label || nextStatus;
       showToast(`Lead marked as "${label}"`);
     } catch (err) {
@@ -302,7 +325,13 @@ export default function AdminPage() {
   async function handleSaveLeadNote(inquiryId: string) {
     setSavingLeadId(inquiryId);
     try {
-      await updateInquiryLead(inquiryId, { adminNote: (noteDrafts[inquiryId] || "").trim() });
+      const resp = await fetch(`/api/admin/leads/${encodeURIComponent(inquiryId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ adminNote: (noteDrafts[inquiryId] || "").trim() }),
+      });
+      const res = (await resp.json()) as { ok?: boolean; error?: string };
+      if (!resp.ok || !res.ok) throw new Error(res.error || "Failed to save note");
       showToast("Discussion note saved");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Failed to save note");
@@ -315,7 +344,11 @@ export default function AdminPage() {
     if (!window.confirm(`Delete lead for "${inq.customerName}"? This cannot be undone.`)) return;
     setSavingLeadId(inq.id);
     try {
-      await deleteInquiryLead(inq.id);
+      const resp = await fetch(`/api/admin/leads/${encodeURIComponent(inq.id)}`, {
+        method: "DELETE",
+      });
+      const res = (await resp.json()) as { ok?: boolean; error?: string };
+      if (!resp.ok || !res.ok) throw new Error(res.error || "Failed to delete lead");
       showToast(`Deleted lead for "${inq.customerName}"`);
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Failed to delete lead");

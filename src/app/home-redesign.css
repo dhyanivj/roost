@@ -1,0 +1,1204 @@
+/* =========================================================
+   ROOST — Cohesive Colorful Modern Hospitality Redesign
+   Scoped strictly to .home-redesign (leaves /admin untouched).
+   Palette: Deep Forest (#0c3b2b) + Sage Mint (#eaf4ee)
+            + Warm Terracotta Coral (#e06338) + Linen Sand (#f6efe6)
+            + Mist Blue (#edf3f7) — harmonizes cleanly with logo.png
+   ========================================================= */
+
+.home-redesign {
+  --display-font: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  --forest: #006384;
+  --forest-mid: #007ca5;
+  --forest-deep: #004760;
+  --sage: #eef6f3;
+  --sage-strong: #d1e9df;
+  --coral: #e06338;
+  --coral-hover: #c95027;
+  --coral-soft: #fdece4;
+  --sand: #fbf2ea;
+  --sand-strong: #f9e1ce;
+  --mist: #eef4f8;
+  --pastel-blush: #f7eef3;
+  --ink-dark: #14242b;
+  --ink-body: #3c535d;
+  --ink-soft: #637982;
+
+  min-height: 100vh;
+  width: 100%;
+  background: #ffffff;
+  color: var(--ink-dark);
+  overflow-x: clip;
+}
+
+.home-redesign h1,
+.home-redesign h2,
+.home-redesign h3 {
+  font-family: var(--display-font);
+}
+
+/* =========================================================
+   Sticky Full-Width Header (Clean Breathing Room for logo.png)
+   ========================================================= */
+.home-redesign .home-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  z-index: 50;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(0, 99, 132, 0.08);
+  box-shadow: 0 2px 14px rgba(0, 99, 132, 0.04);
+}
+
+.home-redesign .home-header .header-inner {
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 10px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.home-redesign .home-header .logo-lockup {
+  flex-shrink: 0;
+}
+
+.home-redesign .home-header .brand-logo {
+  height: 54px;
+  width: auto;
+  display: block;
+}
+
+.home-nav-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--sage);
+}
+
+.home-nav-links button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--forest);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 8px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.home-nav-links button:hover {
+  background: #ffffff;
+  color: var(--coral);
+  box-shadow: 0 2px 8px rgba(0, 99, 132, 0.06);
+}
+
+.home-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.home-redesign .home-header .quote-pill {
+  background: var(--forest);
+  color: #ffffff;
+  border: 0;
+  padding: 9px 18px;
+  font-size: 13.5px;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0, 99, 132, 0.18);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.home-redesign .home-header .quote-pill:hover {
+  background: var(--forest-mid);
+  transform: translateY(-1px);
+}
+
+.home-redesign .home-header .quote-count {
+  background: var(--coral);
+  color: #ffffff;
+  min-width: 22px;
+  height: 22px;
+}
+
+.home-redesign .home-header .header-terms-pill {
+  display: none;
+  background: var(--sand);
+  color: var(--forest);
+  border: 1px solid rgba(0, 99, 132, 0.14);
+  box-shadow: none;
+}
+
+/* =========================================================
+   Full-Bleed Page Architecture
+   ========================================================= */
+.home-redesign .app-layout,
+.home-redesign .main-shell {
+  width: 100%;
+  margin: 0;
+  min-height: 100vh;
+}
+
+.home-redesign .home-page-stack {
+  width: 100%;
+  padding-top: 74px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.home-band-inner {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 28px;
+}
+
+.home-band {
+  width: 100%;
+  padding: 64px 0;
+  scroll-margin-top: 78px;
+}
+
+.home-band-white {
+  background: #ffffff;
+}
+
+.home-band-mist {
+  background: var(--mist);
+}
+
+.home-band-sand {
+  background: var(--sand);
+}
+
+.home-band-forest {
+  background: var(--sage);
+  color: var(--ink-dark);
+}
+
+.home-band-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+
+.home-band-kicker {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--coral);
+  margin-bottom: 8px;
+}
+
+.home-band-head h2 {
+  margin: 0;
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  color: var(--ink-dark);
+}
+
+.home-band-head p {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: var(--ink-body);
+  max-width: 600px;
+}
+
+/* =========================================================
+   Hero Band — Sage Mint Full-Bleed + Editorial Collage
+   ========================================================= */
+.home-hero-band {
+  width: 100%;
+  background: radial-gradient(circle at 82% 20%, rgba(224, 99, 56, 0.11), transparent 42%),
+    radial-gradient(circle at 12% 80%, rgba(22, 163, 74, 0.08), transparent 42%),
+    var(--sage);
+  display: flex;
+  flex-direction: column;
+}
+
+.home-hero-content {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 56px 28px 52px;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  align-items: center;
+  gap: 48px;
+}
+
+.home-eyebrow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid rgba(0, 99, 132, 0.1);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--forest);
+  box-shadow: 0 2px 10px rgba(0, 99, 132, 0.05);
+}
+
+.home-eyebrow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #16a34a;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.22);
+}
+
+.home-hero-title {
+  margin: 18px 0 16px;
+  font-size: clamp(38px, 4.6vw, 60px);
+  line-height: 1.04;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--forest);
+}
+
+.home-hero-accent {
+  color: var(--coral);
+}
+
+.home-hero-desc {
+  margin: 0;
+  max-width: 500px;
+  font-size: 16px;
+  line-height: 1.62;
+  color: var(--ink-body);
+}
+
+.home-hero-ctas {
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.home-btn-coral {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 26px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--coral);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(224, 99, 56, 0.3);
+  transition: transform 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.home-btn-coral:hover {
+  background: var(--coral-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgba(224, 99, 56, 0.36);
+}
+
+.home-btn-wa-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 22px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(0, 99, 132, 0.16);
+  background: #ffffff;
+  color: #15803d;
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.home-btn-wa-pill:hover {
+  transform: translateY(-2px);
+  background: #f0fdf4;
+  border-color: #16a34a;
+}
+
+.home-hero-trust {
+  margin-top: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-body);
+}
+
+.home-hero-trust span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.home-hero-trust span::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--coral);
+}
+
+/* Crisp Fixed-Ratio Editorial Photo Collage */
+.home-hero-collage {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.collage-card {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 4px solid #ffffff;
+  box-shadow: 0 18px 42px rgba(0, 99, 132, 0.12);
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
+}
+
+.collage-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 24px 50px rgba(0, 99, 132, 0.18);
+}
+
+.collage-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.collage-main {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.collage-main img {
+  object-position: center 68%;
+}
+
+.collage-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.collage-mini {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+}
+
+.collage-badge-top {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--forest);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.collage-chip {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-shadow: 0 6px 16px rgba(0, 99, 132, 0.1);
+}
+
+.collage-chip strong {
+  font-family: var(--display-font);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-dark);
+}
+
+.collage-price-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+  background: var(--coral);
+  white-space: nowrap;
+}
+
+/* 3-Color Full-Bleed Stat Bar (Directly Inspired by Ref 2 CozyPaws) */
+.home-stat-band {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.stat-tile {
+  padding: 26px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+.stat-tile-sage {
+  background: var(--sage-strong);
+  color: var(--forest);
+}
+
+.stat-tile-forest {
+  background: var(--forest);
+  color: #ffffff;
+}
+
+.stat-tile-sand {
+  background: var(--sand-strong);
+  color: #4a2c17;
+}
+
+.stat-num {
+  font-family: var(--display-font);
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.stat-label {
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.88;
+  margin-top: 3px;
+}
+
+.stat-action-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--coral);
+  color: #ffffff;
+  border: 0;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.stat-action-pill:hover {
+  transform: translateY(-1px);
+  background: var(--coral-hover);
+}
+
+/* =========================================================
+   01 · Product Studio & Configurator (Crisp White Band)
+   ========================================================= */
+.home-redesign .category-tabs {
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.home-redesign .cat-tab {
+  position: relative;
+  border-radius: 18px;
+  padding: 0;
+  border: 1.5px solid #e5ebe8;
+  background: #f8faf9;
+  box-shadow: none;
+  overflow: hidden;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.home-redesign .cat-tab:hover {
+  border-color: var(--forest);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 26px rgba(0, 99, 132, 0.08);
+}
+
+.cat-num-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(0, 99, 132, 0.86);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.home-redesign .cat-card-thumb {
+  aspect-ratio: 16 / 10;
+  border-bottom: 1px solid #e5ebe8;
+}
+
+.home-redesign .cat-card-body {
+  padding: 12px 14px;
+  background: transparent;
+}
+
+.home-redesign .cat-card-title {
+  font-family: var(--display-font);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-dark);
+}
+
+.home-redesign .cat-card-meta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.home-redesign .cat-tab.active {
+  border-color: var(--forest);
+  box-shadow: 0 14px 30px rgba(0, 99, 132, 0.16);
+  transform: translateY(-3px);
+}
+
+.home-redesign .cat-tab.active .cat-card-thumb {
+  border-bottom-color: var(--forest);
+}
+
+.home-redesign .cat-tab.active .cat-card-body {
+  background: var(--forest);
+}
+
+.home-redesign .cat-tab.active .cat-card-title {
+  color: #ffffff;
+}
+
+.home-redesign .cat-tab.active .cat-card-meta {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+/* Main Configurator Split Card */
+.home-redesign .configurator-card {
+  border-radius: 26px;
+  border: 1px solid #e2e8e5;
+  border-top: 1px solid #e2e8e5;
+  background: #ffffff;
+  box-shadow: 0 22px 54px rgba(0, 99, 132, 0.08);
+  overflow: hidden;
+}
+
+.home-redesign .config-photo-pane {
+  padding: 28px;
+  background: var(--sage);
+  border-right: 1px solid #d9e7df;
+  gap: 18px;
+}
+
+.home-redesign .photo-frame {
+  border-radius: 18px;
+  border: 0;
+  box-shadow: 0 14px 32px rgba(0, 99, 132, 0.1);
+}
+
+.home-redesign .photo-tag {
+  background: var(--forest);
+  color: #ffffff;
+  border: 0;
+  padding: 5px 12px;
+}
+
+.home-redesign .photo-meta-strip {
+  border-radius: 14px;
+  border: 1px solid #d5e5dc;
+  background: #ffffff;
+}
+
+.home-redesign .config-form-pane {
+  padding: 32px 34px;
+  gap: 20px;
+}
+
+.home-redesign .form-head h2 {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--forest);
+  letter-spacing: -0.03em;
+}
+
+.home-redesign .stock-pill {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #166534;
+  font-weight: 700;
+}
+
+.home-redesign .fixed-specs {
+  border-radius: 16px;
+  border: 1px solid #e8dfd4;
+  background: var(--sand);
+}
+
+.home-redesign .fixed-spec-row + .fixed-spec-row {
+  border-top-color: #e8dfd4;
+}
+
+.home-redesign .custom-color-bar {
+  border-radius: 12px;
+  border: 1px solid #e4d7c7;
+  background: #ffffff;
+  padding: 8px 12px;
+}
+
+/* Tactile Option Pill Selectors */
+.chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.spec-chip {
+  appearance: none;
+  border: 1.5px solid #d8e1dd;
+  background: #ffffff;
+  color: var(--ink-dark);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.spec-chip:hover {
+  border-color: var(--forest);
+  background: var(--sage);
+}
+
+.spec-chip.active {
+  border-color: var(--forest);
+  background: var(--forest);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 99, 132, 0.2);
+}
+
+.home-redesign .vercel-select {
+  border-radius: 10px;
+  border: 1.5px solid #d8e1dd;
+  background-color: #f9fbfa;
+}
+
+.home-redesign .vercel-select:hover,
+.home-redesign .vercel-select:focus {
+  border-color: var(--forest);
+  box-shadow: 0 0 0 3px rgba(0, 99, 132, 0.1);
+}
+
+.home-redesign .qty-stepper {
+  border-radius: 10px;
+  border: 1.5px solid #d8e1dd;
+  background: #ffffff;
+}
+
+.home-redesign .preset-btn {
+  border-radius: 999px;
+  padding: 7px 13px;
+  border-color: #d8e1dd;
+  font-weight: 600;
+}
+
+.home-redesign .preset-btn:hover,
+.home-redesign .preset-btn.active {
+  background: var(--coral);
+  border-color: var(--coral);
+  color: #ffffff;
+}
+
+/* SLEEK TEAL (#006384) LIVE COST BOX (Scoped strictly to .cost-box!) */
+.home-redesign .cost-box {
+  border: 0;
+  border-radius: 20px;
+  padding: 20px 22px;
+  background: linear-gradient(145deg, var(--forest) 0%, var(--forest-deep) 100%);
+  color: #ffffff;
+  box-shadow: 0 14px 34px rgba(0, 99, 132, 0.24);
+}
+
+.home-redesign .cost-box .cost-heading {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.home-redesign .cost-box .tier-status-badge {
+  background: rgba(34, 197, 94, 0.22);
+  border-color: rgba(134, 239, 172, 0.55);
+  color: #bbf7d0;
+}
+
+.home-redesign .cost-box .tier-status-badge.outline {
+  background: rgba(224, 99, 56, 0.28);
+  border-color: rgba(255, 200, 172, 0.6);
+  color: #ffe3d3;
+}
+
+.home-redesign .cost-box .cost-lines {
+  border-bottom-color: rgba(255, 255, 255, 0.2);
+}
+
+.home-redesign .cost-box .cost-line {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.home-redesign .cost-box .adj-fee {
+  color: #ffd0b5;
+}
+
+.home-redesign .cost-box .adj-discount {
+  color: #bbf7d0;
+}
+
+.home-redesign .cost-box .total-label {
+  color: #ffffff;
+}
+
+.home-redesign .cost-box .total-label small,
+.home-redesign .cost-box .shipping-note {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.home-redesign .cost-box .total-amount {
+  color: #ffd0b5;
+  font-family: var(--display-font);
+  font-size: 30px;
+  font-weight: 800;
+}
+
+/* Explicit High-Contrast Colors for Light Quotation Summary Card */
+.home-redesign .quote-totals-block .cost-line {
+  color: var(--ink-body);
+}
+
+.home-redesign .quote-totals-block .cost-line.grand {
+  color: var(--forest-deep);
+}
+
+.home-redesign .quote-summary-notes .tier-status-badge.outline {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+
+.home-redesign .quote-summary-notes .tier-status-badge {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #166534;
+}
+
+.home-redesign .cost-box .tier-progress-wrap {
+  border-top-color: rgba(255, 255, 255, 0.16);
+}
+
+.home-redesign .cost-box .tier-progress-meta {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.home-redesign .cost-box .tier-progress-track {
+  background: rgba(255, 255, 255, 0.16);
+  height: 8px;
+}
+
+.home-redesign .cost-box .tier-progress-fill {
+  background: linear-gradient(90deg, var(--coral), #f59e0b);
+}
+
+.home-redesign .cost-box .tier-progress-fill.tier-wholesale {
+  background: linear-gradient(90deg, #34d399, #10b981);
+}
+
+.home-redesign .cost-box .tier-progress-fill.tier-bulk {
+  background: linear-gradient(90deg, #86efac, #22c55e);
+}
+
+/* Action Buttons (Targeting REAL #add-quote-btn, #single-pdf-btn, #whatsapp-btn) */
+.home-redesign #add-quote-btn {
+  border-radius: 999px;
+  background: var(--coral);
+  border-color: var(--coral);
+  color: #ffffff;
+  font-weight: 700;
+  padding: 13px 20px;
+  box-shadow: 0 8px 20px rgba(224, 99, 56, 0.24);
+}
+
+.home-redesign #add-quote-btn:hover {
+  background: var(--coral-hover);
+  border-color: var(--coral-hover);
+  transform: translateY(-1px);
+}
+
+.home-redesign #single-pdf-btn {
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1.5px solid #cbd5d0;
+  color: var(--forest);
+  font-weight: 700;
+  padding: 13px 20px;
+}
+
+.home-redesign #single-pdf-btn:hover {
+  background: var(--sage);
+  border-color: var(--forest);
+}
+
+.home-redesign #whatsapp-btn,
+.home-redesign #bag-whatsapp-btn {
+  border-radius: 999px;
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #ffffff;
+  font-weight: 700;
+  padding: 14px 22px;
+  box-shadow: 0 8px 22px rgba(22, 163, 74, 0.26);
+}
+
+.home-redesign #whatsapp-btn:hover,
+.home-redesign #bag-whatsapp-btn:hover {
+  background: #15803d;
+  border-color: #15803d;
+  transform: translateY(-1px);
+}
+
+/* =========================================================
+   02 · Quotation List (Soft Mist Blue Full-Bleed Band)
+   ========================================================= */
+.home-redesign .quote-section {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+.home-redesign .quote-empty,
+.home-redesign .quote-filled {
+  background: #ffffff;
+  border-radius: 22px;
+  border: 1px solid #d5e1ea;
+  box-shadow: 0 14px 36px rgba(15, 45, 70, 0.06);
+  padding: 28px;
+}
+
+.home-redesign .quote-empty {
+  text-align: center;
+  padding: 48px 28px;
+  color: var(--ink-body);
+}
+
+.home-redesign .quote-totals-block {
+  border-radius: 18px;
+  border: 1.5px solid #d2e0ea;
+  background: linear-gradient(180deg, #f4f8fb 0%, #ffffff 50%);
+}
+
+.home-redesign #bag-pdf-btn,
+.home-redesign #bag-copy-link-btn {
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+/* =========================================================
+   03 · Terms & Conditions (Warm Linen Sand Full-Bleed Band)
+   ========================================================= */
+.home-redesign .terms-sidebar {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.home-redesign .terms-sidebar-head {
+  background: transparent;
+  border: 0;
+  padding: 0 0 24px;
+}
+
+.home-redesign .terms-sidebar-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.home-redesign .terms-block {
+  background: #ffffff;
+  border-radius: 22px;
+  border: 1px solid #e6dcd0;
+  padding: 26px 28px;
+  box-shadow: 0 10px 26px rgba(74, 44, 23, 0.05);
+}
+
+.home-redesign .terms-block + .terms-block {
+  border-left: 1px solid #e6dcd0;
+  background: #ffffff;
+}
+
+.home-redesign .lang-pill {
+  background: var(--coral-soft);
+  color: var(--coral-hover);
+  border-color: #f6c4ae;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+/* =========================================================
+   04 · Editorial Banner & Policy (Deep Botanical Forest Band)
+   ========================================================= */
+.home-redesign .hero-section {
+  gap: 24px;
+}
+
+.home-redesign .hero-banner-card {
+  border-radius: 26px;
+  border: 1px solid #d5e6df;
+  box-shadow: 0 18px 44px rgba(0, 99, 132, 0.08);
+  overflow: hidden;
+}
+
+.home-redesign .hero-copy-bar {
+  background: #ffffff;
+  padding: 30px 36px;
+}
+
+.home-redesign .hero-copy-bar .eyebrow {
+  color: var(--coral);
+}
+
+.home-redesign .hero-copy-bar h2 {
+  margin: 4px 0 0;
+  font-family: var(--display-font);
+  font-size: clamp(24px, 2.8vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--forest);
+}
+
+.home-redesign .policy-grid {
+  gap: 20px;
+}
+
+.home-redesign .policy-card {
+  border-radius: 22px;
+  border: 1px solid #d5e6df;
+  padding: 28px;
+  background: #ffffff;
+  color: var(--ink-dark);
+  box-shadow: 0 12px 30px rgba(0, 99, 132, 0.07);
+}
+
+.home-redesign .policy-card .policy-badge {
+  background: var(--forest);
+  color: #ffffff;
+  border: 0;
+}
+
+.home-redesign .policy-card .policy-shipping {
+  color: var(--ink-soft);
+}
+
+.home-redesign .policy-card .tier-row {
+  background: var(--sage);
+  border-color: var(--sage-strong);
+  border-radius: 12px;
+}
+
+.home-redesign .policy-card-sampling {
+  background: var(--sand-strong);
+  color: #3f2210;
+}
+
+.home-redesign .policy-card-sampling .policy-badge-outline {
+  background: #ffffff;
+  color: var(--coral-hover);
+  border: 1.5px solid var(--coral);
+}
+
+.home-redesign .policy-card-sampling .policy-shipping {
+  color: #6b3b1e;
+}
+
+.home-redesign .policy-card-sampling .sampling-headline,
+.home-redesign .policy-card-sampling .sampling-detail {
+  color: #3f2210;
+}
+
+.home-redesign .policy-card-sampling .mono-highlight {
+  background: var(--coral);
+  color: #ffffff;
+  border: 0;
+}
+
+/* =========================================================
+   Footer — Deep Pine
+   ========================================================= */
+.home-redesign .site-footer {
+  background: var(--forest-deep);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 28px 24px;
+}
+
+.home-redesign .footer-inner {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.home-redesign .admin-footer-link {
+  color: #ffbe9d;
+  font-weight: 700;
+}
+
+/* =========================================================
+   Responsive Breakpoints
+   ========================================================= */
+@media (max-width: 1024px) {
+  .home-redesign .app-layout {
+    display: block;
+    padding: 0;
+    gap: 0;
+  }
+
+  .home-redesign .main-shell {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .home-redesign .catalog-section,
+  .home-redesign .quote-section,
+  .home-redesign .terms-sidebar,
+  .home-redesign .hero-section,
+  .home-redesign .site-footer {
+    order: 0;
+    margin: 0;
+  }
+
+  .home-nav-links {
+    display: none;
+  }
+
+  .home-redesign .home-header .header-terms-pill {
+    display: inline-flex;
+  }
+
+  .home-hero-content {
+    grid-template-columns: 1fr;
+    padding: 36px 20px 32px;
+    gap: 28px;
+  }
+
+  .home-stat-band {
+    grid-template-columns: 1fr;
+  }
+
+  .stat-tile {
+    justify-content: space-between;
+    padding: 20px 24px;
+  }
+
+  .home-band {
+    padding: 44px 0;
+  }
+
+  .home-band-inner {
+    padding: 0 18px;
+  }
+
+  .home-redesign .terms-sidebar-body {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .home-redesign .home-header .header-inner {
+    padding: 8px 16px;
+  }
+
+  .home-redesign .home-header .brand-logo {
+    height: 40px;
+  }
+
+  .home-redesign .home-header .quote-pill {
+    padding: 7px 12px;
+    font-size: 12.5px;
+  }
+
+  .home-redesign .home-page-stack {
+    padding-top: 56px;
+  }
+
+  .home-redesign .configurator-card {
+    grid-template-columns: 1fr;
+  }
+
+  .home-redesign .config-photo-pane {
+    border-right: 0;
+    border-bottom: 1px solid #d9e7df;
+  }
+
+  .home-redesign .category-tabs .cat-tab {
+    flex: 0 0 162px;
+  }
+
+  .home-redesign .config-photo-pane,
+  .home-redesign .config-form-pane,
+  .home-redesign .quote-filled,
+  .home-redesign .terms-block,
+  .home-redesign .hero-copy-bar,
+  .home-redesign .policy-card {
+    padding: 20px;
+  }
+}
