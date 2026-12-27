@@ -242,7 +242,7 @@ export default function AdminFormulaPanel({
         {/* Overheads, Margin Divisor, GST, Rounding */}
         <div>
           <h3 style={{ margin: "0 0 10px", fontSize: 15 }}>Overhead, Margin, GST &amp; Rounding</h3>
-          <div className="agent-buyer-grid" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
+          <div className="admin-grid-4">
             <div className="field-group">
               <label htmlFor="f-overhead">Overhead (%)</label>
               <input
@@ -416,7 +416,7 @@ export default function AdminFormulaPanel({
           </div>
         </div>
 
-        <div className="agent-buyer-grid" style={{ gridTemplateColumns: "repeat(5, minmax(0, 1fr))" }}>
+        <div className="admin-grid-5">
           <div className="field-group">
             <label htmlFor="sim-prod">Product</label>
             <select

@@ -429,18 +429,7 @@ export default function AdminCatalogPanel({
           </div>
 
           {/* Image Upload & URL */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "140px 1fr",
-              gap: 16,
-              alignItems: "center",
-              padding: 14,
-              borderRadius: 12,
-              background: "var(--bg-subtle)",
-              border: "1px solid var(--border)",
-            }}
-          >
+          <div className="admin-image-upload-box">
             <img
               src={editingProduct.image}
               alt={editingProduct.imageAlt}

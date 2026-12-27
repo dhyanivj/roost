@@ -90,7 +90,7 @@ export default function AdminSettingsPanel({
           </div>
         </div>
 
-        <div className="agent-buyer-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+        <div className="admin-grid-2">
           <div className="field-group">
             <label htmlFor="s-hero-pre">Hero Headline (Main Part)</label>
             <input
@@ -193,7 +193,7 @@ export default function AdminSettingsPanel({
           </div>
         </div>
 
-        <div className="agent-buyer-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+        <div className="admin-grid-2">
           <div className="field-group">
             <label htmlFor="s-pdf-tag">PDF Company Tagline</label>
             <input
@@ -243,15 +243,7 @@ export default function AdminSettingsPanel({
 
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {draft.englishTerms.map((term, idx) => (
-            <div
-              key={idx}
-              style={{
-                display: "grid",
-                gridTemplateColumns: "220px 1fr auto",
-                gap: 10,
-                alignItems: "start",
-              }}
-            >
+            <div key={idx} className="admin-term-row">
               <input
                 type="text"
                 className="admin-input"
