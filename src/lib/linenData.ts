@@ -1,4 +1,4 @@
-export const WHATSAPP_NUMBER = "919999999999";
+export const WHATSAPP_NUMBER = "918700159263";
 export const DEFAULT_ADMIN_PASSCODE = "ROOST2026";
 
 export type ShadeKey = "WHITE" | "LIGHT" | "MEDIUM" | "DARK";
