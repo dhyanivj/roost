@@ -15,7 +15,6 @@ import {
 } from "firebase/firestore";
 import { db } from "./firebase";
 import {
-  DEFAULT_ADMIN_PASSCODE,
   DEFAULT_FABRIC_RATES,
   FABRIC_KEYS,
   FabricKey,
@@ -55,21 +54,11 @@ function mergeWithDefaults(remoteRates: Partial<FabricRatesMap> | undefined): Fa
 }
 
 export async function ensureInitialFirestoreDocs(): Promise<void> {
-  const [ratesSnap, authSnap] = await Promise.all([
-    getDoc(FABRIC_RATES_DOC),
-    getDoc(ADMIN_AUTH_DOC),
-  ]);
+  const ratesSnap = await getDoc(FABRIC_RATES_DOC);
 
   if (!ratesSnap.exists()) {
     await setDoc(FABRIC_RATES_DOC, {
       rates: cloneDefaultRates(),
-      updatedAt: serverTimestamp(),
-    });
-  }
-
-  if (!authSnap.exists()) {
-    await setDoc(ADMIN_AUTH_DOC, {
-      passcode: DEFAULT_ADMIN_PASSCODE,
       updatedAt: serverTimestamp(),
     });
   }
@@ -104,11 +93,10 @@ export function subscribeToFabricRates(
 }
 
 export async function verifyAdminPasscode(enteredPasscode: string): Promise<boolean> {
-  await ensureInitialFirestoreDocs();
   const snap = await getDoc(ADMIN_AUTH_DOC);
   if (!snap.exists()) return false;
   const stored = String((snap.data() as { passcode?: string }).passcode || "");
-  return enteredPasscode.trim() === stored.trim();
+  return stored.trim().length > 0 && enteredPasscode.trim() === stored.trim();
 }
 
 export async function updateAdminPasscode(newPasscode: string): Promise<void> {

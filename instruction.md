@@ -206,3 +206,5 @@ All products share **Color: Pure White** and heavy-duty stitching using **100% c
   - Widened `.quote-totals-block` in `globals.css` (`minmax(430px, 490px)`) with `white-space: nowrap` on action buttons so **Download PDF**, **Copy Quote Link**, and **Talk to Agent with Full Quotation on WhatsApp** sit cleanly on single lines. Added the WhatsApp SVG icon and `.adj-fee`/`.adj-discount` coloring in `RoostCatalogApp.tsx`.
 - **2026-12-27 (Email Lead Notifications via `/api/notify-lead`):**
   - Added Next.js API route `src/app/api/notify-lead/route.ts` using `nodemailer` (Hostinger SMTP `smtp.hostinger.com:465`, sender `roost@houseofowlet.com` → recipient `enquiry@houseofowlet.in` in `.env.local`) and wired `RoostCatalogApp.tsx` to fire an instant email alert whenever a buyer submits a quotation PDF lead.
+- **2026-12-27 (Removed Hardcoded Default Passcode):**
+  - Removed `DEFAULT_ADMIN_PASSCODE` from `src/lib/linenData.ts` and `src/lib/ratesService.ts` prior to deployment; `/admin` login now strictly verifies against the passcode stored in Firestore `config/adminAuth`.
