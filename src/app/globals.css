@@ -1349,19 +1349,24 @@ body {
 .quote-summary-footer {
   margin-top: 20px;
   display: grid;
-  grid-template-columns: 1fr 380px;
+  grid-template-columns: 1fr minmax(430px, 490px);
   gap: 24px;
   align-items: start;
 }
 
 .quote-totals-block {
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--brand-border);
   border-radius: var(--radius-md);
-  padding: 16px 18px;
-  background: var(--bg-subtle);
+  padding: 20px 22px;
+  background: linear-gradient(180deg, var(--brand-soft) 0%, #ffffff 38%);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+}
+
+.bag-actions-row .btn {
+  white-space: nowrap;
+  padding: 12px 14px;
 }
 
 /* Footer */
@@ -2133,4 +2138,172 @@ body {
 .adj-discount {
   color: var(--green);
   font-weight: 600;
+}
+
+.modal-title-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.modal-doc-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
+  color: var(--brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.modal-quote-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.btn-downloading {
+  position: relative;
+  overflow: hidden;
+  cursor: wait;
+}
+
+.btn-downloading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  animation: btnShimmer 1s infinite;
+}
+
+.btn-downloaded {
+  background: var(--green-bright);
+  border-color: var(--green);
+  color: var(--accent-ink);
+}
+
+.btn-spinner {
+  width: 15px;
+  height: 15px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes btnShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.lead-status-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 5px 26px 5px 10px;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-subtle);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%231e1814' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  color: var(--ink);
+}
+
+.lead-status-select.status-new {
+  background-color: var(--slate-soft);
+  border-color: var(--slate-border);
+  color: var(--slate);
+}
+
+.lead-status-select.status-followed_up {
+  background-color: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: var(--amber);
+}
+
+.lead-status-select.status-in_talk {
+  background-color: var(--brand-soft);
+  border-color: var(--brand-border);
+  color: var(--brand);
+}
+
+.lead-status-select.status-closed_won {
+  background-color: var(--green-soft);
+  border-color: var(--green-border);
+  color: var(--green);
+}
+
+.lead-status-select.status-closed_lost {
+  background-color: var(--bg-muted);
+  border-color: var(--border-strong);
+  color: var(--ink-muted);
+}
+
+.lead-note-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 210px;
+}
+
+.lead-note-input {
+  flex: 1;
+  min-width: 140px;
+  padding: 6px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.lead-note-input:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px rgba(92, 52, 25, 0.12);
+}
+
+.lead-note-save-btn {
+  padding: 6px 10px;
+  border: 1px solid var(--brand);
+  border-radius: 6px;
+  background: var(--brand);
+  color: var(--accent-ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.lead-note-save-btn:hover:not(:disabled) {
+  background: var(--brand-hover);
 }

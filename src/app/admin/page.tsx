@@ -12,12 +12,15 @@ import {
 } from "@/lib/linenData";
 import {
   InquiryEntry,
+  LEAD_STATUS_OPTIONS,
+  LeadStatus,
   PriceHistoryEntry,
   saveWhiteFabricRates,
   subscribeToFabricRates,
   subscribeToInquiries,
   subscribeToPriceHistory,
   updateAdminPasscode,
+  updateInquiryLead,
   verifyAdminPasscode,
 } from "@/lib/ratesService";
 
@@ -47,6 +50,9 @@ export default function AdminPage() {
 
   const [inquiries, setInquiries] = useState<InquiryEntry[]>([]);
   const [activeTab, setActiveTab] = useState<"rates" | "inquiries">("rates");
+  const [leadStatusFilter, setLeadStatusFilter] = useState<string>("ALL");
+  const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
+  const [savingLeadId, setSavingLeadId] = useState<string>("");
 
   const [newPasscode, setNewPasscode] = useState("");
   const [updatingPasscode, setUpdatingPasscode] = useState(false);
@@ -87,6 +93,15 @@ export default function AdminPage() {
 
     const unsubInquiries = subscribeToInquiries((entries) => {
       setInquiries(entries);
+      setNoteDrafts((prev) => {
+        const next = { ...prev };
+        entries.forEach((entry) => {
+          if (next[entry.id] === undefined) {
+            next[entry.id] = entry.adminNote || "";
+          }
+        });
+        return next;
+      });
     });
 
     return () => {
@@ -190,6 +205,36 @@ export default function AdminPage() {
     if (historyFilter === "ALL") return history;
     return history.filter((item) => item.fabricKey === historyFilter);
   }, [history, historyFilter]);
+
+  const filteredInquiries = useMemo(() => {
+    if (leadStatusFilter === "ALL") return inquiries;
+    return inquiries.filter((inq) => inq.status === leadStatusFilter);
+  }, [inquiries, leadStatusFilter]);
+
+  async function handleLeadStatusChange(inquiryId: string, nextStatus: LeadStatus) {
+    setSavingLeadId(inquiryId);
+    try {
+      await updateInquiryLead(inquiryId, { status: nextStatus });
+      const label = LEAD_STATUS_OPTIONS.find((o) => o.value === nextStatus)?.label || nextStatus;
+      showToast(`Lead marked as "${label}"`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to update lead status");
+    } finally {
+      setSavingLeadId("");
+    }
+  }
+
+  async function handleSaveLeadNote(inquiryId: string) {
+    setSavingLeadId(inquiryId);
+    try {
+      await updateInquiryLead(inquiryId, { adminNote: (noteDrafts[inquiryId] || "").trim() });
+      showToast("Discussion note saved");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to save note");
+    } finally {
+      setSavingLeadId("");
+    }
+  }
 
   return (
     <>
@@ -331,14 +376,36 @@ export default function AdminPage() {
                   <div>
                     <h2>Quotation Inquiries &amp; Leads</h2>
                     <p className="section-sub">
-                      Buyers who entered their name, phone number, and city before downloading a quotation PDF.
+                      Track follow-up status and save discussion notes for each buyer inquiry.
                     </p>
+                  </div>
+                  <div className="select-wrap select-wrap-compact">
+                    <label htmlFor="lead-status-filter" className="sr-only">
+                      Filter by lead status
+                    </label>
+                    <select
+                      id="lead-status-filter"
+                      className="vercel-select"
+                      value={leadStatusFilter}
+                      onChange={(e) => setLeadStatusFilter(e.target.value)}
+                    >
+                      <option value="ALL">All Statuses ({inquiries.length})</option>
+                      {LEAD_STATUS_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
 
-                {inquiries.length === 0 ? (
+                {filteredInquiries.length === 0 ? (
                   <div className="quote-empty">
-                    <p>No buyer inquiries captured yet. Inquiries appear here when customers download a quotation PDF.</p>
+                    <p>
+                      {inquiries.length === 0
+                        ? "No buyer inquiries captured yet. Inquiries appear here when customers download a quotation PDF."
+                        : "No inquiries match the selected status filter."}
+                    </p>
                   </div>
                 ) : (
                   <div className="quote-table-wrap">
@@ -350,51 +417,101 @@ export default function AdminPage() {
                           <th>Phone</th>
                           <th>City</th>
                           <th>Quoted Items</th>
-                          <th>Tier</th>
                           <th className="num">Grand Total</th>
+                          <th>Status</th>
+                          <th>Discussion Notes</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {inquiries.map((inq) => (
-                          <tr key={inq.id}>
-                            <td className="mono">
-                              {inq.createdAt
-                                ? inq.createdAt.toLocaleString("en-IN", {
-                                    day: "2-digit",
-                                    month: "short",
-                                    year: "numeric",
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                  })
-                                : "Just now"}
-                            </td>
-                            <td>
-                              <strong>{inq.customerName}</strong>
-                            </td>
-                            <td className="mono">
-                              <a
-                                href={`https://wa.me/${inq.phone.replace(/\D/g, "").length === 10 ? "91" + inq.phone.replace(/\D/g, "") : inq.phone.replace(/\D/g, "")}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="lead-phone-link"
-                              >
-                                {inq.phone}
-                              </a>
-                            </td>
-                            <td>{inq.city}</td>
-                            <td>
-                              {inq.items.length > 0
-                                ? inq.items.map((it) => `${it.categoryName} (${it.qty})`).join(", ")
-                                : inq.quoteType}
-                            </td>
-                            <td>
-                              <span className="delta-pill same">{inq.tierBadge || "—"}</span>
-                            </td>
-                            <td className="num">
-                              <strong>{formatINR(inq.grandTotal)}</strong>
-                            </td>
-                          </tr>
-                        ))}
+                        {filteredInquiries.map((inq) => {
+                          const currentDraft = noteDrafts[inq.id] ?? inq.adminNote ?? "";
+                          const noteDirty = currentDraft.trim() !== (inq.adminNote || "").trim();
+                          return (
+                            <tr key={inq.id}>
+                              <td className="mono">
+                                {inq.createdAt
+                                  ? inq.createdAt.toLocaleString("en-IN", {
+                                      day: "2-digit",
+                                      month: "short",
+                                      year: "numeric",
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                    })
+                                  : "Just now"}
+                              </td>
+                              <td>
+                                <strong>{inq.customerName}</strong>
+                              </td>
+                              <td className="mono">
+                                <a
+                                  href={`https://wa.me/${inq.phone.replace(/\D/g, "").length === 10 ? "91" + inq.phone.replace(/\D/g, "") : inq.phone.replace(/\D/g, "")}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="lead-phone-link"
+                                >
+                                  {inq.phone}
+                                </a>
+                              </td>
+                              <td>{inq.city}</td>
+                              <td>
+                                {inq.items.length > 0
+                                  ? inq.items.map((it) => `${it.categoryName} (${it.qty})`).join(", ")
+                                  : inq.quoteType}
+                              </td>
+                              <td className="num">
+                                <strong>{formatINR(inq.grandTotal)}</strong>
+                              </td>
+                              <td>
+                                <select
+                                  className={`lead-status-select status-${inq.status}`}
+                                  value={inq.status}
+                                  disabled={savingLeadId === inq.id}
+                                  aria-label={`Status for ${inq.customerName}`}
+                                  onChange={(e) => handleLeadStatusChange(inq.id, e.target.value as LeadStatus)}
+                                >
+                                  {LEAD_STATUS_OPTIONS.map((opt) => (
+                                    <option key={opt.value} value={opt.value}>
+                                      {opt.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              </td>
+                              <td>
+                                <div className="lead-note-cell">
+                                  <input
+                                    type="text"
+                                    className="lead-note-input"
+                                    placeholder="Add discussion note..."
+                                    value={currentDraft}
+                                    aria-label={`Discussion note for ${inq.customerName}`}
+                                    onChange={(e) =>
+                                      setNoteDrafts((prev) => ({
+                                        ...prev,
+                                        [inq.id]: e.target.value,
+                                      }))
+                                    }
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter" && noteDirty) {
+                                        e.preventDefault();
+                                        handleSaveLeadNote(inq.id);
+                                      }
+                                    }}
+                                  />
+                                  {noteDirty && (
+                                    <button
+                                      type="button"
+                                      className="lead-note-save-btn"
+                                      disabled={savingLeadId === inq.id}
+                                      onClick={() => handleSaveLeadNote(inq.id)}
+                                    >
+                                      Save
+                                    </button>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>

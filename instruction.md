@@ -196,4 +196,11 @@ All products share **Color: Pure White** and heavy-duty stitching using **100% c
   - Added a buyer details popup modal in `RoostCatalogApp.tsx` (Name / Property, Phone, City) triggered before single or combined PDF downloads, saving leads to Firestore `inquiries` (`saveInquiry`) and embedding `Prepared For` details into the generated PDF (`pdfExport.ts`).
   - Updated `firestore.rules` (deployed to `roost-rate`) and added an **Inquiries / Leads** tab in `src/app/admin/page.tsx` with clickable WhatsApp phone links.
 - **2026-12-27 (Clearer Sampling / Tier Cost Breakdown Copy):**
-  - Updated `calculateTier()` (`linenData.ts`) and `getTierProgressInfo()` (`RoostCatalogApp.tsx`) to eliminate repetitive "Sampling" wording (`Sample Order · Free Shipping` badge, `Small Order Fee (+15%)` amber-highlighted line item, and `Add ₹... more for Wholesale Rate (saves 15% fee)` progress bar). Added `.adj-fee` / `.adj-discount` colors in `globals.css`.
+  - Updated `calculateTier()` (`linenData.ts`) and `getTierProgressInfo()` (`RoostCatalogApp.tsx`) (`Sample Order · Free Shipping` badge, `Sampling Premium (+15%)` amber-highlighted line item, and `Add ₹... more for Wholesale Rate (saves 15% fee)` progress bar). Added `.adj-fee` / `.adj-discount` colors in `globals.css`.
+- **2026-12-27 (User-Friendly PDF Modal & Downloading Animation):**
+  - Updated the PDF lead modal in `RoostCatalogApp.tsx` with a clearer title (`To Download Quotation PDF, Enter Your Details`), PDF icon badge, live quote summary pill, and a 2-step downloading animation (`.btn-downloading` spinner + shimmer → `.btn-downloaded` green checkmark) in `globals.css`.
+- **2026-12-27 (Lead Status Tracking & Discussion Notes in `/admin`):**
+  - Added `status` (`new`, `followed_up`, `in_talk`, `closed_won`, `closed_lost`) and `adminNote` fields to `inquiries` in `ratesService.ts` and allowed `update` on `/inquiries/{inquiryId}` in `firestore.rules`.
+  - Added color-coded status dropdowns, a status filter, and inline editable discussion note inputs with **Save** button (and Enter-to-save) in `src/app/admin/page.tsx`.
+- **2026-12-27 (Wider Quotation Summary Box & WhatsApp Icon):**
+  - Widened `.quote-totals-block` in `globals.css` (`minmax(430px, 490px)`) with `white-space: nowrap` on action buttons so **Download PDF**, **Copy Quote Link**, and **Talk to Agent with Full Quotation on WhatsApp** sit cleanly on single lines. Added the WhatsApp SVG icon and `.adj-fee`/`.adj-discount` coloring in `RoostCatalogApp.tsx`.

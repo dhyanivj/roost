@@ -10,6 +10,7 @@ import {
   serverTimestamp,
   setDoc,
   Timestamp,
+  updateDoc,
   writeBatch,
 } from "firebase/firestore";
 import { db } from "./firebase";
@@ -259,6 +260,16 @@ export interface InquiryItemSummary {
   lineBase: number;
 }
 
+export type LeadStatus = "new" | "followed_up" | "in_talk" | "closed_won" | "closed_lost";
+
+export const LEAD_STATUS_OPTIONS: { value: LeadStatus; label: string }[] = [
+  { value: "new", label: "New" },
+  { value: "followed_up", label: "Followed Up" },
+  { value: "in_talk", label: "In Talk" },
+  { value: "closed_won", label: "Closed (Won)" },
+  { value: "closed_lost", label: "Closed (Lost)" },
+];
+
 export interface InquiryEntry {
   id: string;
   customerName: string;
@@ -269,6 +280,8 @@ export interface InquiryEntry {
   baseSubtotal: number;
   tierBadge: string;
   grandTotal: number;
+  status: LeadStatus;
+  adminNote: string;
   createdAt: Date | null;
 }
 
@@ -293,8 +306,21 @@ export async function saveInquiry(payload: {
     baseSubtotal: Math.round(payload.baseSubtotal),
     tierBadge: payload.tierBadge,
     grandTotal: Math.round(payload.grandTotal),
+    status: "new",
+    adminNote: "",
     source: "pdf_download",
     createdAt: serverTimestamp(),
+  });
+}
+
+export async function updateInquiryLead(
+  inquiryId: string,
+  updates: { status?: LeadStatus; adminNote?: string }
+): Promise<void> {
+  const ref = doc(db, "inquiries", inquiryId);
+  await updateDoc(ref, {
+    ...updates,
+    updatedAt: serverTimestamp(),
   });
 }
 
@@ -317,6 +343,8 @@ export function subscribeToInquiries(
           baseSubtotal?: number;
           tierBadge?: string;
           grandTotal?: number;
+          status?: LeadStatus;
+          adminNote?: string;
           createdAt?: Timestamp;
         };
         return {
@@ -329,6 +357,8 @@ export function subscribeToInquiries(
           baseSubtotal: Number(data.baseSubtotal || 0),
           tierBadge: data.tierBadge || "",
           grandTotal: Number(data.grandTotal || 0),
+          status: data.status || "new",
+          adminNote: data.adminNote || "",
           createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toDate() : null,
         };
       });

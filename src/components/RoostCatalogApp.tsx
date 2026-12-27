@@ -43,7 +43,7 @@ function getTierProgressInfo(baseSubtotal: number) {
     const pct = Math.min(99, Math.max(4, Math.round((baseSubtotal / 50000) * 100)));
     const remaining = Math.max(0, 50000 - baseSubtotal);
     return {
-      text: `Add ${formatINR(remaining)} more for Wholesale Rate (saves 15% fee)`,
+      text: `Add ${formatINR(remaining)} more for Wholesale Rate (saves 15% Sampling Premium)`,
       pct,
       cls: "",
     };
@@ -125,7 +125,8 @@ export default function RoostCatalogApp() {
   const [buyerPhone, setBuyerPhone] = useState("");
   const [buyerCity, setBuyerCity] = useState("");
   const [buyerError, setBuyerError] = useState("");
-  const [submittingPdf, setSubmittingPdf] = useState(false);
+  const [pdfDownloadPhase, setPdfDownloadPhase] = useState<"idle" | "downloading" | "done">("idle");
+  const submittingPdf = pdfDownloadPhase !== "idle";
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prevImageRef = useRef<string>("");
@@ -143,12 +144,13 @@ export default function RoostCatalogApp() {
 
   function openPdfLeadModal(items: PdfQuoteItem[], modeLabel: string) {
     setBuyerError("");
+    setPdfDownloadPhase("idle");
     setPendingPdf({ items, modeLabel });
   }
 
   async function handleConfirmPdfDownload(e: React.FormEvent) {
     e.preventDefault();
-    if (!pendingPdf) return;
+    if (!pendingPdf || submittingPdf) return;
 
     const cleanName = buyerName.trim();
     const cleanPhone = buyerPhone.trim();
@@ -168,7 +170,7 @@ export default function RoostCatalogApp() {
     }
 
     setBuyerError("");
-    setSubmittingPdf(true);
+    setPdfDownloadPhase("downloading");
 
     let baseSubtotal = 0;
     const itemSummaries = pendingPdf.items.map((item) => {
@@ -186,28 +188,36 @@ export default function RoostCatalogApp() {
     const quoteTier = calculateTier(baseSubtotal);
     const quoteTotal = quoteTier.adjustedSubtotal * 1.05;
 
+    const minDelay = new Promise((resolve) => setTimeout(resolve, 650));
+
     try {
-      await saveInquiry({
-        customerName: cleanName,
-        phone: cleanPhone,
-        city: cleanCity,
-        quoteType: pendingPdf.modeLabel,
-        items: itemSummaries,
-        baseSubtotal,
-        tierBadge: quoteTier.badge,
-        grandTotal: quoteTotal,
-      });
-    } catch {
-      // Do not block PDF download if network/Firestore is momentarily unreachable
+      await Promise.all([
+        saveInquiry({
+          customerName: cleanName,
+          phone: cleanPhone,
+          city: cleanCity,
+          quoteType: pendingPdf.modeLabel,
+          items: itemSummaries,
+          baseSubtotal,
+          tierBadge: quoteTier.badge,
+          grandTotal: quoteTotal,
+        }).catch(() => {
+          // Do not block PDF download if network/Firestore is momentarily unreachable
+        }),
+        minDelay,
+      ]);
     } finally {
       const filename = downloadQuotationPdf(pendingPdf.items, pendingPdf.modeLabel, {
         customerName: cleanName,
         phone: cleanPhone,
         city: cleanCity,
       });
-      setSubmittingPdf(false);
-      setPendingPdf(null);
+      setPdfDownloadPhase("done");
       if (filename) showToast(`Downloaded ${filename}`);
+      setTimeout(() => {
+        setPendingPdf(null);
+        setPdfDownloadPhase("idle");
+      }, 650);
     }
   }
 
@@ -1135,7 +1145,16 @@ export default function RoostCatalogApp() {
                       </div>
                       <div className="cost-line">
                         <span id="bag-adj-label">{resolvedBag.bagTier.adjLabel}</span>
-                        <span className="mono" id="bag-adj-val">
+                        <span
+                          className={`mono ${
+                            resolvedBag.bagTier.adjustment > 0
+                              ? "adj-fee"
+                              : resolvedBag.bagTier.adjustment < 0
+                              ? "adj-discount"
+                              : ""
+                          }`.trim()}
+                          id="bag-adj-val"
+                        >
                           {resolvedBag.bagTier.adjustment > 0
                             ? `+${formatINR(resolvedBag.bagTier.adjustment)}`
                             : resolvedBag.bagTier.adjustment < 0
@@ -1207,6 +1226,18 @@ export default function RoostCatalogApp() {
                           rel="noopener noreferrer"
                           className="btn btn-primary btn-full"
                         >
+                          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path
+                              d="M20.5 11.8C20.5 16.55 16.65 20.4 11.9 20.4C10.38 20.4 8.95 20.01 7.71 19.32L3.5 20.5L4.71 16.41C3.94 15.12 3.5 13.52 3.5 11.8C3.5 7.05 7.35 3.2 12.1 3.2C16.85 3.2 20.5 7.05 20.5 11.8Z"
+                              stroke="currentColor"
+                              strokeWidth="1.75"
+                              strokeLinejoin="round"
+                            />
+                            <path
+                              d="M9.4 9.1C9.2 8.7 9 8.7 8.8 8.7H8.3C8.1 8.7 7.8 8.8 7.6 9.1C7.3 9.4 6.7 10 6.7 11.2C6.7 12.4 7.6 13.6 7.7 13.8C7.8 14 9.4 16.5 11.9 17.5C13.9 18.3 14.3 18.1 14.8 18.1C15.3 18 16.3 17.5 16.5 16.9C16.7 16.3 16.7 15.8 16.6 15.7C16.5 15.6 16.3 15.5 16 15.4C15.7 15.2 14.5 14.6 14.3 14.5C14.1 14.4 13.9 14.4 13.7 14.7C13.5 15 13 15.5 12.9 15.7C12.7 15.9 12.5 15.9 12.2 15.8C11.9 15.6 11 15.3 9.9 14.4C9.1 13.7 8.5 12.8 8.4 12.5C8.2 12.2 8.4 12 8.5 11.9C8.7 11.7 8.8 11.5 9 11.3C9.1 11.1 9.2 11 9.3 10.8C9.4 10.6 9.3 10.4 9.3 10.3C9.2 10.2 9.6 9.5 9.4 9.1Z"
+                              fill="currentColor"
+                            />
+                          </svg>
                           <span>Talk to Agent with Full Quotation on WhatsApp</span>
                         </a>
                       </div>
@@ -1316,9 +1347,22 @@ export default function RoostCatalogApp() {
         >
           <div className="modal-card">
             <div className="modal-header">
-              <div>
-                <span className="mono-tag">QUOTATION PDF</span>
-                <h3 id="pdf-modal-title">Enter Your Details</h3>
+              <div className="modal-title-group">
+                <div className="modal-doc-badge" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <path
+                      d="M14 2H7C5.89543 2 5 2.89543 5 4V20C5 21.1046 5.89543 22 7 22H17C18.1046 22 19 21.1046 19 20V7L14 2Z"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinejoin="round"
+                    />
+                    <path d="M14 2V7H19" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
+                    <path d="M9 13H15M9 17H13" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 id="pdf-modal-title">To Download Quotation PDF, Enter Your Details</h3>
+                </div>
               </div>
               <button
                 type="button"
@@ -1331,11 +1375,12 @@ export default function RoostCatalogApp() {
               </button>
             </div>
             <p className="admin-sub">
-              Add your name, phone number, and city to personalize and download your wholesale quotation PDF.
+              Your name, phone number, and city will appear on the quote so our team can assist you faster.
             </p>
+       
             <form className="modal-form" onSubmit={handleConfirmPdfDownload}>
               <div className="field-group">
-                <label htmlFor="buyer-name">Name / Hotel Name</label>
+                <label htmlFor="buyer-name">Your Name / Hotel Name</label>
                 <input
                   id="buyer-name"
                   type="text"
@@ -1343,6 +1388,7 @@ export default function RoostCatalogApp() {
                   placeholder="e.g., Rahul Sharma / Hotel Royal"
                   value={buyerName}
                   onChange={(e) => setBuyerName(e.target.value)}
+                  disabled={submittingPdf}
                   autoFocus
                 />
               </div>
@@ -1356,6 +1402,7 @@ export default function RoostCatalogApp() {
                   placeholder="e.g., 9876543210"
                   value={buyerPhone}
                   onChange={(e) => setBuyerPhone(e.target.value)}
+                  disabled={submittingPdf}
                 />
               </div>
 
@@ -1368,13 +1415,55 @@ export default function RoostCatalogApp() {
                   placeholder="e.g., Jaipur"
                   value={buyerCity}
                   onChange={(e) => setBuyerCity(e.target.value)}
+                  disabled={submittingPdf}
                 />
               </div>
 
               {buyerError && <div className="admin-error">{buyerError}</div>}
 
-              <button type="submit" className="btn btn-brand btn-full" disabled={submittingPdf}>
-                {submittingPdf ? "Preparing PDF..." : "Download Quotation PDF"}
+              <button
+                type="submit"
+                className={`btn btn-full ${
+                  pdfDownloadPhase === "done"
+                    ? "btn-downloaded"
+                    : pdfDownloadPhase === "downloading"
+                    ? "btn-brand btn-downloading"
+                    : "btn-brand"
+                }`}
+                disabled={submittingPdf}
+              >
+                {pdfDownloadPhase === "downloading" ? (
+                  <>
+                    <span className="btn-spinner" aria-hidden="true" />
+                    <span>Downloading Quotation PDF...</span>
+                  </>
+                ) : pdfDownloadPhase === "done" ? (
+                  <>
+                    <svg width="17" height="17" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path
+                        d="M3 8.5L6.5 12L13 4.5"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    <span>Quotation PDF Downloaded!</span>
+                  </>
+                ) : (
+                  <>
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path
+                        d="M8 2.5V10M8 10L5 7M8 10L11 7M3 13H13"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    <span>Download Quotation PDF</span>
+                  </>
+                )}
               </button>
             </form>
           </div>

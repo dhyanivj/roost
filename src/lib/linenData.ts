@@ -359,7 +359,7 @@ export function calculateTier(baseSubtotal: number): TierResult {
     return {
       badge: "Sample Order · Free Shipping",
       badgeOutline: true,
-      adjLabel: "Small Order Fee (+15%)",
+      adjLabel: "Sampling Premium (+15%)",
       adjustment,
       adjustedSubtotal: baseSubtotal + adjustment,
       shipping: "Shipping will be on us (Free)",

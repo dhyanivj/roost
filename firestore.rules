@@ -27,7 +27,8 @@ service cloud.firestore {
       allow create: if request.resource.data.customerName is string
                     && request.resource.data.phone is string
                     && request.resource.data.city is string;
-      allow update, delete: if false;
+      allow update: if request.resource.data.customerName == resource.data.customerName;
+      allow delete: if false;
     }
   }
 }
