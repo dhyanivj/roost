@@ -243,14 +243,30 @@ export default function AdminCatalogPanel({
                   <td>{prod.calcProduct ? `Formula: ${prod.calcProduct}` : "Fixed Base Price"}</td>
                   <td className="num">{prod.sizes.length}</td>
                   <td>
-                    <button
-                      type="button"
-                      className={`tier-status-badge${prod.visible ? "" : " outline"}`}
-                      style={{ cursor: "pointer" }}
-                      onClick={() => updateProduct(prod.id, { visible: !prod.visible })}
-                    >
-                      {prod.visible ? "Visible" : "Hidden"}
-                    </button>
+                    <div style={{ display: "inline-flex", gap: 6, flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        className={`tier-status-badge${prod.visible ? "" : " outline"}`}
+                        style={{ cursor: "pointer" }}
+                        onClick={() => updateProduct(prod.id, { visible: !prod.visible })}
+                      >
+                        {prod.visible ? "Visible" : "Hidden"}
+                      </button>
+                      <button
+                        type="button"
+                        className={`tier-status-badge${prod.comingSoon ? " outline" : ""}`}
+                        style={{
+                          cursor: "pointer",
+                          ...(prod.comingSoon
+                            ? { background: "#fef3c7", borderColor: "#f59e0b", color: "#92400e" }
+                            : { background: "var(--bg-subtle)", borderColor: "var(--border-strong)", color: "var(--ink-muted)" }),
+                        }}
+                        onClick={() => updateProduct(prod.id, { comingSoon: !prod.comingSoon })}
+                        title="Toggle Coming Soon (disables clicking on homepage)"
+                      >
+                        {prod.comingSoon ? "Coming Soon" : "Active"}
+                      </button>
+                    </div>
                   </td>
                   <td className="num">
                     <div style={{ display: "inline-flex", gap: 4 }}>
@@ -455,7 +471,7 @@ export default function AdminCatalogPanel({
                   {uploading ? "Compressing & Uploading..." : "Upload New Image"}
                 </button>
                 <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
-                  Auto-compressed to JPEG (max 1280px) via Firebase Storage
+                  Auto-compressed to JPEG (max 1280px) &amp; served via Cloudinary CDN (auto WebP/AVIF)
                 </span>
               </div>
               <input

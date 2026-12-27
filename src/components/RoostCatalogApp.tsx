@@ -366,9 +366,14 @@ export default function RoostCatalogApp() {
     return shown.length > 0 ? shown : catalogProducts;
   }, [catalogProducts]);
 
+  const availableProducts = useMemo(() => {
+    const active = visibleProducts.filter((p) => !p.comingSoon);
+    return active.length > 0 ? active : visibleProducts;
+  }, [visibleProducts]);
+
   const cat = useMemo(
-    () => visibleProducts.find((p) => p.id === activeCategory) || visibleProducts[0],
-    [visibleProducts, activeCategory]
+    () => availableProducts.find((p) => p.id === activeCategory) || availableProducts[0],
+    [availableProducts, activeCategory]
   );
 
   const validStyleIndices = useMemo(
@@ -422,7 +427,8 @@ export default function RoostCatalogApp() {
   }, [siteSettings.whatsappNumber, cat.title, threadObj.label, styleObj.label, sizeObj.name, sizeObj.dims, qty, unitRate, tier, total]);
 
   function handleSelectCategory(catKey: string) {
-    const targetProd = visibleProducts.find((p) => p.id === catKey) || visibleProducts[0];
+    const targetProd = visibleProducts.find((p) => p.id === catKey);
+    if (!targetProd || targetProd.comingSoon) return;
     setActiveCategory(targetProd.id);
     setThreadIdx(0);
     setStyleIdx(0);
@@ -698,13 +704,17 @@ export default function RoostCatalogApp() {
                     <span>Commercial Wash-Safe</span>
                     <span>Pan-India Dispatch</span>
                   </div>
+                  <div className="hero-highlight-pill">
+                    <span className="hero-highlight-dot" aria-hidden="true" />
+                    <span>Bespoke Monogramming &amp; Branding</span>
+                  </div>
                 </div>
 
                 {/* Fixed-Ratio Editorial Photo Collage */}
                 {(() => {
-                  const heroMain = visibleProducts[0] || cat;
-                  const heroMini1 = visibleProducts[1] || heroMain;
-                  const heroMini2 = visibleProducts[3] || visibleProducts[2] || heroMain;
+                  const heroMain = availableProducts[0] || cat;
+                  const heroMini1 = availableProducts[1] || heroMain;
+                  const heroMini2 = availableProducts[2] || heroMain;
                   return (
                     <div className="home-hero-collage" aria-label="Quick Product Shortcuts">
                       <button
@@ -821,7 +831,8 @@ export default function RoostCatalogApp() {
 
               <div className="category-tabs" role="tablist" aria-label="Hotel Linen Categories">
                 {visibleProducts.map((item) => {
-                  const isActive = cat.id === item.id;
+                  const isComingSoon = Boolean(item.comingSoon);
+                  const isActive = !isComingSoon && cat.id === item.id;
                   const minPrice = getMinDynamicPrice(item, fabricRates, transportPerMeter, formulaConfig);
                   return (
                     <button
@@ -830,18 +841,27 @@ export default function RoostCatalogApp() {
                         tabRefs.current[item.id] = el;
                       }}
                       type="button"
-                      className={`cat-tab${isActive ? " active" : ""}`}
+                      disabled={isComingSoon}
+                      aria-disabled={isComingSoon}
+                      className={`cat-tab${isActive ? " active" : ""}${isComingSoon ? " is-coming-soon" : ""}`}
                       role="tab"
                       aria-selected={isActive}
                       data-category={item.id}
-                      onClick={() => handleSelectCategory(item.id)}
+                      onClick={() => {
+                        if (!isComingSoon) handleSelectCategory(item.id);
+                      }}
                     >
                       <div className="cat-card-thumb">
                         <img src={item.image} alt={`Pure white hotel ${item.name.toLowerCase()}`} />
+                        {isComingSoon && (
+                          <span className="cat-coming-soon-badge">Digital Transformation underway</span>
+                        )}
                       </div>
                       <div className="cat-card-body">
                         <span className="cat-card-title">{item.name}</span>
-                        <span className="cat-card-meta mono">From {formatINR(minPrice)}</span>
+                        <span className="cat-card-meta mono">
+                          {isComingSoon ? "Digital Transformation underway" : `From ${formatINR(minPrice)}`}
+                        </span>
                       </div>
                     </button>
                   );

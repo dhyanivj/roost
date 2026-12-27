@@ -358,6 +358,7 @@ export const CATALOG: Record<CategoryKey, CatalogItem> = {
 export interface DynamicProduct extends CatalogItem {
   id: string;
   visible: boolean;
+  comingSoon?: boolean;
   sortOrder: number;
 }
 
@@ -368,6 +369,7 @@ export function getDefaultDynamicCatalog(): DynamicProduct[] {
       ...JSON.parse(JSON.stringify(item)) as CatalogItem,
       id: key,
       visible: true,
+      comingSoon: key === "comforter-duvet" || key === "pillow",
       sortOrder: idx,
     };
   });

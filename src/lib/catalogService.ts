@@ -5,8 +5,7 @@ import {
   setDoc,
   Timestamp,
 } from "firebase/firestore";
-import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
-import { db, storage } from "./firebase";
+import { db } from "./firebase";
 import { DynamicProduct, getDefaultDynamicCatalog } from "./linenData";
 
 const CATALOG_DOC = doc(db, "config", "catalogProducts");
@@ -30,6 +29,7 @@ function normalizeProducts(rawItems: unknown): DynamicProduct[] {
       styleLabel: String(it.styleLabel || "Style"),
       defaultQty: Math.max(1, Number(it.defaultQty) || 1),
       visible: it.visible !== false,
+      comingSoon: Boolean(it.comingSoon),
       sortOrder: typeof it.sortOrder === "number" ? it.sortOrder : idx,
       threads: Array.isArray(it.threads) && it.threads.length > 0 ? it.threads : [{ label: "Standard", multiplier: 1 }],
       styles: Array.isArray(it.styles) && it.styles.length > 0 ? it.styles : [{ label: "Plain", multiplier: 1 }],
@@ -120,8 +120,17 @@ async function compressImageFile(file: File, maxWidth = 1280, quality = 0.82): P
 export async function uploadProductImage(file: File, productId: string): Promise<string> {
   const safeId = productId.replace(/[^a-z0-9-_]/gi, "-").toLowerCase() || "product";
   const blob = await compressImageFile(file);
-  const path = `products/${safeId}-${Date.now()}.jpg`;
-  const storageRef = ref(storage, path);
-  await uploadBytes(storageRef, blob, { contentType: "image/jpeg" });
-  return await getDownloadURL(storageRef);
+  const formData = new FormData();
+  formData.append("file", blob, `${safeId}.jpg`);
+  formData.append("productId", safeId);
+
+  const resp = await fetch("/api/admin/upload", {
+    method: "POST",
+    body: formData,
+  });
+  const data = (await resp.json()) as { ok?: boolean; url?: string; error?: string };
+  if (!resp.ok || !data.ok || !data.url) {
+    throw new Error(data.error || "Image upload failed.");
+  }
+  return data.url;
 }
