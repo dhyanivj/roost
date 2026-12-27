@@ -419,6 +419,9 @@ export default function RoostCatalogApp() {
     });
     setBadgeAnimKey((k) => k + 1);
     showToast(`Added ${qty} × ${cat.name} (${sizeObj.name}) to quotation`);
+    setTimeout(() => {
+      quoteSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
   }
 
   // Resolve Quotation Bag items against live fabricRates
@@ -1533,14 +1536,6 @@ export default function RoostCatalogApp() {
           <footer className="site-footer">
             <div className="footer-inner">
               <span>&copy; 2026 ROOST Hotel Linen</span>
-              <span className="footer-sep">&middot;</span>
-              <span>Pure White 100% Cotton Hospitality Supply</span>
-              <span className="footer-sep">&middot;</span>
-              <span>Indicative wholesale pricing (+5% GST)</span>
-              <span className="footer-sep">&middot;</span>
-              <Link href="/admin" className="admin-footer-link">
-                Admin Portal
-              </Link>
             </div>
           </footer>
         </div>
