@@ -26,7 +26,8 @@ function buildQuoteStamp(): string {
 export function downloadQuotationPdf(
   items: PdfQuoteItem[],
   modeLabel: string,
-  buyer?: PdfBuyerInfo
+  buyer?: PdfBuyerInfo,
+  options?: { colorSummary?: string; hideColorLine?: boolean }
 ): string | null {
   if (!items || items.length === 0) return null;
 
@@ -66,7 +67,13 @@ export function downloadQuotationPdf(
   doc.text("HOTEL LUXURY BY HOUSE OF OWLET", margin, y + 14);
   doc.setFontSize(8);
   doc.setTextColor(110, 110, 110);
-  doc.text("Pure White 100% Cotton Hospitality Linen", margin, y + 25);
+  doc.text(
+    options?.hideColorLine || options?.colorSummary
+      ? "100% Cotton Hospitality Linen"
+      : "Pure White 100% Cotton Hospitality Linen",
+    margin,
+    y + 25
+  );
 
   doc.setTextColor(0, 0, 0);
   doc.setFont("helvetica", "bold");
@@ -85,8 +92,10 @@ export function downloadQuotationPdf(
   y += 14;
 
   // Metadata Box
+  const hasModeLabel = Boolean(modeLabel && modeLabel.trim());
   const hasBuyer = Boolean(buyer && (buyer.customerName || buyer.phone || buyer.city));
-  const metaBoxH = hasBuyer ? 58 : 40;
+  const colorLabel = sanitizePdfText(options?.colorSummary || "Pure White");
+  const metaBoxH = hasModeLabel ? (hasBuyer ? 58 : 40) : hasBuyer ? 46 : 34;
   doc.setFillColor(250, 250, 250);
   doc.rect(margin, y, contentW, metaBoxH, "F");
   doc.setDrawColor(225, 225, 225);
@@ -96,28 +105,57 @@ export function downloadQuotationPdf(
   const metaLeftX = margin + 12;
   const metaRightX = pageW - margin - 12;
   doc.setFontSize(8.5);
-  doc.setTextColor(0, 0, 0);
-  doc.setFont("helvetica", "bold");
-  doc.text(`Quote Type: ${sanitizePdfText(modeLabel)}`, metaLeftX, y + 15);
-  doc.setFont("helvetica", "normal");
-  doc.setTextColor(70, 70, 70);
-  doc.text("Color: Pure White (100% Cotton)", metaLeftX, y + 29);
 
-  if (hasBuyer && buyer) {
-    doc.setFont("helvetica", "bold");
+  if (hasModeLabel) {
     doc.setTextColor(0, 0, 0);
-    const preparedText = sanitizePdfText(
-      `Prepared For: ${buyer.customerName}  |  Phone: ${buyer.phone}  |  City: ${buyer.city}`
-    );
-    doc.text(preparedText, metaLeftX, y + 45);
-  }
+    doc.setFont("helvetica", "bold");
+    doc.text(`Quote Type: ${sanitizePdfText(modeLabel)}`, metaLeftX, y + 15);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(70, 70, 70);
+    doc.text(`Color: ${colorLabel} (100% Cotton)`, metaLeftX, y + 29);
 
-  doc.setTextColor(0, 0, 0);
-  doc.setFont("helvetica", "bold");
-  doc.text(`Tier: ${sanitizePdfText(tier.badge)}`, metaRightX, y + 15, { align: "right" });
-  doc.setFont("helvetica", "normal");
-  doc.setTextColor(70, 70, 70);
-  doc.text(sanitizePdfText(tier.shipping), metaRightX, y + 29, { align: "right" });
+    if (hasBuyer && buyer) {
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(0, 0, 0);
+      const cityPart = buyer.city && buyer.city.trim() && buyer.city.trim() !== "—" ? `  |  City: ${buyer.city}` : "";
+      const preparedText = sanitizePdfText(
+        `Prepared For: ${buyer.customerName}  |  Phone: ${buyer.phone}${cityPart}`
+      );
+      doc.text(preparedText, metaLeftX, y + 45);
+    }
+
+    doc.setTextColor(0, 0, 0);
+    doc.setFont("helvetica", "bold");
+    doc.text(`Tier: ${sanitizePdfText(tier.badge)}`, metaRightX, y + 15, { align: "right" });
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(70, 70, 70);
+    doc.text(sanitizePdfText(tier.shipping), metaRightX, y + 29, { align: "right" });
+  } else {
+    doc.setTextColor(0, 0, 0);
+    doc.setFont("helvetica", "bold");
+    if (options?.hideColorLine) {
+      doc.text("Material: 100% Cotton Hospitality Linen", metaLeftX, y + 16);
+    } else {
+      doc.text(`Color: ${colorLabel} (100% Cotton)`, metaLeftX, y + 16);
+    }
+
+    if (hasBuyer && buyer) {
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(0, 0, 0);
+      const cityPart = buyer.city && buyer.city.trim() && buyer.city.trim() !== "—" ? `  |  City: ${buyer.city}` : "";
+      const preparedText = sanitizePdfText(
+        `Prepared For: ${buyer.customerName}  |  Phone: ${buyer.phone}${cityPart}`
+      );
+      doc.text(preparedText, metaLeftX, y + 34);
+    }
+
+    doc.setTextColor(0, 0, 0);
+    doc.setFont("helvetica", "bold");
+    doc.text(`Tier: ${sanitizePdfText(tier.badge)}`, metaRightX, y + 16, { align: "right" });
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(70, 70, 70);
+    doc.text(sanitizePdfText(tier.shipping), metaRightX, y + 30, { align: "right" });
+  }
 
   y += metaBoxH + 14;
 

@@ -208,3 +208,11 @@ All products share **Color: Pure White** and heavy-duty stitching using **100% c
   - Added Next.js API route `src/app/api/notify-lead/route.ts` using `nodemailer` (Hostinger SMTP `smtp.hostinger.com:465`, sender `roost@houseofowlet.com` → recipient `enquiry@houseofowlet.in` in `.env.local`) and wired `RoostCatalogApp.tsx` to fire an instant email alert whenever a buyer submits a quotation PDF lead.
 - **2026-12-27 (Removed Hardcoded Default Passcode):**
   - Removed `DEFAULT_ADMIN_PASSCODE` from `src/lib/linenData.ts` and `src/lib/ratesService.ts` prior to deployment; `/admin` login now strictly verifies against the passcode stored in Firestore `config/adminAuth`.
+- **2026-12-27 (50+ Custom Colors WhatsApp CTA):**
+  - Added a `.custom-color-bar` below **Pure White** in `RoostCatalogApp.tsx` with multi-color swatch dots, *"We have 50+ colors — for more colors, talk to our team"*, and a WhatsApp pill button (`.color-wa-btn`) pre-filling the active product & spec.
+
+- **2026-12-27 (Base Fabric Rates Excl. Transport, Multi-Shade Firestore Sync & Admin Quotation Desk):**
+  - Updated `DEFAULT_FABRIC_RATES` in `src/lib/linenData.ts` to store base fabric rates excluding transport (`WHITE`, `LIGHT`, `MEDIUM`, `DARK`) and added `DEFAULT_TRANSPORT_PER_METER = 3`, `SHADE_KEYS`, and `transportPerMeter` parameter in `calculateProductRate`, `computeCatalogUnitRate`, and `getMinCatalogPrice` (`ratePerMtr = baseRatePerMtr + transportPerMeter`).
+  - Updated `src/lib/ratesService.ts` (`subscribeToFabricRates`, `saveAllFabricRates`, `PriceHistoryEntry.shade`) and seeded Firestore `config/fabricRates` (`roost-rate`) with all 4 shades (`WHITE`, `LIGHT`, `MEDIUM`, `DARK`) plus `transportPerMeter: 3` (`400 TC STRIPE 1CM` has `WHITE` only).
+  - Upgraded `/admin` **Fabric Rates & History** (`src/app/admin/page.tsx`) to edit all 4 shades (`WHITE`, `LIGHT`, `MEDIUM`, `DARK`) and transport (`₹/mtr`), preview live Super King GLR by shade, and track per-shade + transport changes in **Price Change History** with fabric & shade filters.
+  - Added **Quotation Price** tab (`src/components/AdminQuotationPanel.tsx`) in `/admin` with a Live GLR Price Matrix across all products & shades and an Agent Direct Quotation Builder (PDF export, WhatsApp quote sharing, and direct Save as Lead).

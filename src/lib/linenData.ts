@@ -22,6 +22,15 @@ export type LocaleKey = "hi" | "mr" | "bn" | "kn" | "gu" | "ta";
 
 export type FabricRatesMap = Record<FabricKey, Partial<Record<ShadeKey, number>>>;
 
+export const SHADE_KEYS: ShadeKey[] = ["WHITE", "LIGHT", "MEDIUM", "DARK"];
+export const DISABLED_SHADES: ReadonlySet<ShadeKey> = new Set<ShadeKey>(["LIGHT", "MEDIUM"]);
+
+export function formatShadeLabel(shade: string): string {
+  return shade === "DARK" ? "DYED" : shade;
+}
+
+export const DEFAULT_TRANSPORT_PER_METER = 3;
+
 export const FABRIC_KEYS: FabricKey[] = [
   "210 TC PLAIN",
   "300 TC PLAIN",
@@ -38,15 +47,15 @@ export const PRODUCT_CONFIG: Record<ProductCalcKey, { stitching: number; packagi
   "DUVET COVER": { stitching: 105.5, packaging: 6 },
 };
 
-// Rates already include +3 transport per meter
+// Base fabric rates (excluding transport; +transportPerMeter added during calculation)
 export const DEFAULT_FABRIC_RATES: FabricRatesMap = {
-  "210 TC PLAIN": { WHITE: 193, LIGHT: 201, MEDIUM: 205, DARK: 213 },
-  "300 TC PLAIN": { WHITE: 233, LIGHT: 243, MEDIUM: 249, DARK: 255 },
-  "400 TC PLAIN": { WHITE: 289, LIGHT: 299, MEDIUM: 305, DARK: 311 },
-  "210 TC STRIPE 1CM": { WHITE: 177, LIGHT: 189, MEDIUM: 193, DARK: 201 },
-  "300 TC STRIPE 1CM": { WHITE: 235, LIGHT: 245, MEDIUM: 251, DARK: 257 },
-  "400 TC STRIPE 1CM": { WHITE: 295 }, // Only WHITE rate exists in sheet
-  "300 TC STRIPE 2CM": { WHITE: 239, LIGHT: 249, MEDIUM: 253, DARK: 261 },
+  "210 TC PLAIN": { WHITE: 190, LIGHT: 198, MEDIUM: 202, DARK: 210 },
+  "300 TC PLAIN": { WHITE: 230, LIGHT: 240, MEDIUM: 246, DARK: 252 },
+  "400 TC PLAIN": { WHITE: 286, LIGHT: 296, MEDIUM: 302, DARK: 308 },
+  "210 TC STRIPE 1CM": { WHITE: 174, LIGHT: 186, MEDIUM: 190, DARK: 198 },
+  "300 TC STRIPE 1CM": { WHITE: 232, LIGHT: 242, MEDIUM: 248, DARK: 254 },
+  "400 TC STRIPE 1CM": { WHITE: 292 }, // Only WHITE rate exists in sheet
+  "300 TC STRIPE 2CM": { WHITE: 236, LIGHT: 246, MEDIUM: 250, DARK: 258 },
 };
 
 export const MTR_REQUIREMENT: Record<string, number> = {
@@ -68,16 +77,18 @@ export function calculateProductRate(
   threadCount: FabricKey,
   shade: ShadeKey,
   size: string,
-  ratesMap: FabricRatesMap = DEFAULT_FABRIC_RATES
+  ratesMap: FabricRatesMap = DEFAULT_FABRIC_RATES,
+  transportPerMeter: number = DEFAULT_TRANSPORT_PER_METER
 ) {
   const { stitching, packaging } = PRODUCT_CONFIG[product];
   const mtr = MTR_REQUIREMENT[size];
-  const ratePerMtr = ratesMap[threadCount]?.[shade];
+  const baseRatePerMtr = ratesMap[threadCount]?.[shade];
 
-  if (mtr == null || ratePerMtr == null) {
+  if (mtr == null || baseRatePerMtr == null) {
     return null;
   }
 
+  const ratePerMtr = baseRatePerMtr + transportPerMeter;
   const fabric = mtr * ratePerMtr;
   const baseCost = fabric + stitching + packaging;
   const overhead = baseCost * 1.075; // +7.5%
@@ -85,6 +96,9 @@ export function calculateProductRate(
 
   return {
     mtrRequirement: mtr,
+    baseRatePerMtr,
+    transportPerMeter,
+    ratePerMtr,
     fabric: Number(fabric.toFixed(2)),
     stitching,
     packaging,
@@ -309,7 +323,8 @@ export function computeCatalogUnitRate(
   threadObj: ThreadOption,
   styleObj: StyleOption,
   sizeObj: SizeOption,
-  ratesMap: FabricRatesMap = DEFAULT_FABRIC_RATES
+  ratesMap: FabricRatesMap = DEFAULT_FABRIC_RATES,
+  transportPerMeter: number = DEFAULT_TRANSPORT_PER_METER
 ): number {
   if (cat.calcProduct && threadObj.code && styleObj.code && sizeObj.mtrKey) {
     const fabricKey = `${threadObj.code} ${styleObj.code}` as FabricKey;
@@ -318,14 +333,19 @@ export function computeCatalogUnitRate(
       fabricKey,
       cat.shade || "WHITE",
       sizeObj.mtrKey,
-      ratesMap
+      ratesMap,
+      transportPerMeter
     );
     return res ? res.glr : 0;
   }
   return Math.round((sizeObj.basePrice || 0) * (threadObj.multiplier || 1) * (styleObj.multiplier || 1));
 }
 
-export function getMinCatalogPrice(catKey: CategoryKey, ratesMap: FabricRatesMap): number {
+export function getMinCatalogPrice(
+  catKey: CategoryKey,
+  ratesMap: FabricRatesMap,
+  transportPerMeter: number = DEFAULT_TRANSPORT_PER_METER
+): number {
   const cat = CATALOG[catKey];
   let minPrice = Infinity;
   cat.threads.forEach((t) => {
@@ -335,7 +355,7 @@ export function getMinCatalogPrice(catKey: CategoryKey, ratesMap: FabricRatesMap
         if (ratesMap[key]?.[cat.shade || "WHITE"] == null) return;
       }
       cat.sizes.forEach((sz) => {
-        const price = computeCatalogUnitRate(cat, t, s, sz, ratesMap);
+        const price = computeCatalogUnitRate(cat, t, s, sz, ratesMap, transportPerMeter);
         if (price > 0 && price < minPrice) minPrice = price;
       });
     });

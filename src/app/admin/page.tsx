@@ -1,21 +1,27 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   DEFAULT_FABRIC_RATES,
+  DEFAULT_TRANSPORT_PER_METER,
+  DISABLED_SHADES,
   FABRIC_KEYS,
   FabricKey,
   FabricRatesMap,
+  SHADE_KEYS,
+  ShadeKey,
   calculateProductRate,
   formatINR,
+  formatShadeLabel,
 } from "@/lib/linenData";
 import {
   InquiryEntry,
   LEAD_STATUS_OPTIONS,
   LeadStatus,
   PriceHistoryEntry,
-  saveWhiteFabricRates,
+  deleteInquiryLead,
+  saveAllFabricRates,
   subscribeToFabricRates,
   subscribeToInquiries,
   subscribeToPriceHistory,
@@ -23,8 +29,24 @@ import {
   updateInquiryLead,
   verifyAdminPasscode,
 } from "@/lib/ratesService";
+import AdminQuotationPanel from "@/components/AdminQuotationPanel";
 
 const ADMIN_SESSION_KEY = "roost_admin_authed_v1";
+
+type DraftRatesGrid = Record<FabricKey, Record<ShadeKey, string>>;
+
+function buildDraftFromRates(rates: FabricRatesMap): DraftRatesGrid {
+  const grid = {} as DraftRatesGrid;
+  FABRIC_KEYS.forEach((k) => {
+    grid[k] = {
+      WHITE: rates[k]?.WHITE != null ? String(rates[k].WHITE) : "",
+      LIGHT: rates[k]?.LIGHT != null ? String(rates[k].LIGHT) : "",
+      MEDIUM: rates[k]?.MEDIUM != null ? String(rates[k].MEDIUM) : "",
+      DARK: rates[k]?.DARK != null ? String(rates[k].DARK) : "",
+    };
+  });
+  return grid;
+}
 
 export default function AdminPage() {
   const [authed, setAuthed] = useState(false);
@@ -34,25 +56,26 @@ export default function AdminPage() {
   const [authLoading, setAuthLoading] = useState(false);
 
   const [savedRates, setSavedRates] = useState<FabricRatesMap>(DEFAULT_FABRIC_RATES);
-  const [draftWhite, setDraftWhite] = useState<Record<FabricKey, string>>(() => {
-    const initial = {} as Record<FabricKey, string>;
-    FABRIC_KEYS.forEach((k) => {
-      initial[k] = String(DEFAULT_FABRIC_RATES[k].WHITE ?? "");
-    });
-    return initial;
-  });
+  const [savedTransport, setSavedTransport] = useState<number>(DEFAULT_TRANSPORT_PER_METER);
+  const [draftRates, setDraftRates] = useState<DraftRatesGrid>(() => buildDraftFromRates(DEFAULT_FABRIC_RATES));
+  const [draftTransport, setDraftTransport] = useState<string>(String(DEFAULT_TRANSPORT_PER_METER));
+  const [previewShade, setPreviewShade] = useState<ShadeKey>("WHITE");
+
   const [lastUpdatedAt, setLastUpdatedAt] = useState<Date | null>(null);
   const [changeNote, setChangeNote] = useState("");
   const [saving, setSaving] = useState(false);
 
   const [history, setHistory] = useState<PriceHistoryEntry[]>([]);
-  const [historyFilter, setHistoryFilter] = useState<string>("ALL");
+  const [historyFabricFilter, setHistoryFabricFilter] = useState<string>("ALL");
+  const [historyShadeFilter, setHistoryShadeFilter] = useState<string>("ALL");
 
   const [inquiries, setInquiries] = useState<InquiryEntry[]>([]);
-  const [activeTab, setActiveTab] = useState<"rates" | "inquiries">("rates");
+  const [activeTab, setActiveTab] = useState<"rates" | "quotation" | "inquiries">("rates");
   const [leadStatusFilter, setLeadStatusFilter] = useState<string>("ALL");
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const [savingLeadId, setSavingLeadId] = useState<string>("");
+  const [leadToolsUnlocked, setLeadToolsUnlocked] = useState(false);
+  const lastTildePressRef = useRef<number>(0);
 
   const [newPasscode, setNewPasscode] = useState("");
   const [updatingPasscode, setUpdatingPasscode] = useState(false);
@@ -77,14 +100,12 @@ export default function AdminPage() {
   useEffect(() => {
     if (!authed) return;
 
-    const unsubRates = subscribeToFabricRates((rates, updatedAt) => {
+    const unsubRates = subscribeToFabricRates((rates, transportPerMeter, updatedAt) => {
       setSavedRates(rates);
+      setSavedTransport(transportPerMeter);
       setLastUpdatedAt(updatedAt);
-      const nextDraft = {} as Record<FabricKey, string>;
-      FABRIC_KEYS.forEach((k) => {
-        nextDraft[k] = String(rates[k]?.WHITE ?? DEFAULT_FABRIC_RATES[k].WHITE ?? "");
-      });
-      setDraftWhite(nextDraft);
+      setDraftRates(buildDraftFromRates(rates));
+      setDraftTransport(String(transportPerMeter));
     });
 
     const unsubHistory = subscribeToPriceHistory((entries) => {
@@ -110,6 +131,34 @@ export default function AdminPage() {
       unsubInquiries();
     };
   }, [authed]);
+
+  useEffect(() => {
+    if (!authed || activeTab !== "inquiries") return;
+
+    function onKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
+        return;
+      }
+      if (e.key === "`" || e.key === "~" || e.code === "Backquote") {
+        const now = Date.now();
+        if (now - lastTildePressRef.current <= 800) {
+          lastTildePressRef.current = 0;
+          setLeadToolsUnlocked((prev) => {
+            const next = !prev;
+            showToast(next ? "Admin lead delete & passcode unlocked" : "Admin lead tools hidden");
+            return next;
+          });
+        } else {
+          lastTildePressRef.current = now;
+        }
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [authed, activeTab]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -150,35 +199,58 @@ export default function AdminPage() {
   }
 
   const pendingChangesCount = useMemo(() => {
-    return FABRIC_KEYS.reduce((acc, k) => {
-      const oldVal = Number(savedRates[k]?.WHITE ?? DEFAULT_FABRIC_RATES[k].WHITE ?? 0);
-      const nextVal = Number(draftWhite[k]);
-      if (Number.isFinite(nextVal) && nextVal > 0 && nextVal !== oldVal) return acc + 1;
-      return acc;
-    }, 0);
-  }, [savedRates, draftWhite]);
+    let count = 0;
+    FABRIC_KEYS.forEach((k) => {
+      SHADE_KEYS.forEach((shade) => {
+        const hasDefault = DEFAULT_FABRIC_RATES[k][shade] !== undefined;
+        const savedVal = savedRates[k]?.[shade];
+        if (!hasDefault && savedVal == null) return;
+        const oldNum = Number(savedVal ?? DEFAULT_FABRIC_RATES[k][shade] ?? 0);
+        const nextNum = Number(draftRates[k]?.[shade]);
+        if (Number.isFinite(nextNum) && nextNum > 0 && nextNum !== oldNum) {
+          count += 1;
+        }
+      });
+    });
+    const nextTransport = Number(draftTransport);
+    if (Number.isFinite(nextTransport) && nextTransport >= 0 && nextTransport !== savedTransport) {
+      count += 1;
+    }
+    return count;
+  }, [savedRates, draftRates, savedTransport, draftTransport]);
 
   async function handleSaveRates(e: React.FormEvent) {
     e.preventDefault();
-    const numericMap = {} as Record<FabricKey, number>;
+    const numericRates = {} as FabricRatesMap;
 
     for (const k of FABRIC_KEYS) {
-      const parsed = Number(draftWhite[k]);
-      if (!Number.isFinite(parsed) || parsed <= 0) {
-        showToast(`Enter a valid positive rate for ${k}`);
-        return;
+      numericRates[k] = { WHITE: 0 };
+      for (const shade of SHADE_KEYS) {
+        const hasSlot = DEFAULT_FABRIC_RATES[k][shade] !== undefined || savedRates[k]?.[shade] !== undefined;
+        if (!hasSlot) continue;
+        const parsed = Number(draftRates[k]?.[shade]);
+        if (!Number.isFinite(parsed) || parsed <= 0) {
+          showToast(`Enter a valid positive ${shade} rate for ${k}`);
+          return;
+        }
+        numericRates[k][shade] = parsed;
       }
-      numericMap[k] = parsed;
+    }
+
+    const parsedTransport = Number(draftTransport);
+    if (!Number.isFinite(parsedTransport) || parsedTransport < 0) {
+      showToast("Enter a valid transport charge (>= 0)");
+      return;
     }
 
     setSaving(true);
     try {
-      const res = await saveWhiteFabricRates(numericMap, changeNote);
+      const res = await saveAllFabricRates(numericRates, parsedTransport, changeNote);
       if (res.changedCount === 0) {
         showToast("No price changes detected");
       } else {
         setChangeNote("");
-        showToast(`Updated ${res.changedCount} fabric rate(s) & logged history`);
+        showToast(`Updated ${res.changedCount} rate(s) & logged history`);
       }
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Error saving rates to Firebase");
@@ -202,9 +274,12 @@ export default function AdminPage() {
   }
 
   const filteredHistory = useMemo(() => {
-    if (historyFilter === "ALL") return history;
-    return history.filter((item) => item.fabricKey === historyFilter);
-  }, [history, historyFilter]);
+    return history.filter((item) => {
+      const fabricOk = historyFabricFilter === "ALL" || item.fabricKey === historyFabricFilter;
+      const shadeOk = historyShadeFilter === "ALL" || item.shade === historyShadeFilter;
+      return fabricOk && shadeOk;
+    });
+  }, [history, historyFabricFilter, historyShadeFilter]);
 
   const filteredInquiries = useMemo(() => {
     if (leadStatusFilter === "ALL") return inquiries;
@@ -231,6 +306,19 @@ export default function AdminPage() {
       showToast("Discussion note saved");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Failed to save note");
+    } finally {
+      setSavingLeadId("");
+    }
+  }
+
+  async function handleDeleteLead(inq: InquiryEntry) {
+    if (!window.confirm(`Delete lead for "${inq.customerName}"? This cannot be undone.`)) return;
+    setSavingLeadId(inq.id);
+    try {
+      await deleteInquiryLead(inq.id);
+      showToast(`Deleted lead for "${inq.customerName}"`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to delete lead");
     } finally {
       setSavingLeadId("");
     }
@@ -338,7 +426,7 @@ export default function AdminPage() {
             <div className="admin-topbar">
               <div>
                 <span className="mono-tag">ROOST HOSPITALITY · LIVE RATE SYNC</span>
-                <h1>Fabric Rate &amp; History Manager</h1>
+                <h1>Admin Control &amp; Quotation Desk</h1>
               </div>
               <div className="admin-topbar-actions">
                 {lastUpdatedAt && (
@@ -362,6 +450,15 @@ export default function AdminPage() {
               <button
                 type="button"
                 role="tab"
+                aria-selected={activeTab === "quotation"}
+                className={`admin-tab${activeTab === "quotation" ? " active" : ""}`}
+                onClick={() => setActiveTab("quotation")}
+              >
+                Quotation Price
+              </button>
+              <button
+                type="button"
+                role="tab"
                 aria-selected={activeTab === "inquiries"}
                 className={`admin-tab${activeTab === "inquiries" ? " active" : ""}`}
                 onClick={() => setActiveTab("inquiries")}
@@ -370,67 +467,501 @@ export default function AdminPage() {
               </button>
             </div>
 
-            {activeTab === "inquiries" ? (
-              <section className="admin-card admin-card-slate" aria-label="Inquiries and Leads">
-                <div className="admin-card-head">
-                  <div>
-                    <h2>Quotation Inquiries &amp; Leads</h2>
-                    <p className="section-sub">
-                      Track follow-up status and save discussion notes for each buyer inquiry.
-                    </p>
+            {activeTab === "quotation" ? (
+              <AdminQuotationPanel
+                savedRates={savedRates}
+                transportPerMeter={savedTransport}
+                onToast={showToast}
+              />
+            ) : activeTab === "inquiries" ? (
+              <div className="admin-rates-layout">
+                <section className="admin-card admin-card-slate" aria-label="Inquiries and Leads">
+                  <div className="admin-card-head">
+                    <div>
+                      <h2>Quotation Inquiries &amp; Leads</h2>
+                      <p className="section-sub">
+                        Track follow-up status and save discussion notes for each buyer inquiry.
+                      </p>
+                    </div>
+                    <div className="select-wrap select-wrap-compact">
+                      <label htmlFor="lead-status-filter" className="sr-only">
+                        Filter by lead status
+                      </label>
+                      <select
+                        id="lead-status-filter"
+                        className="vercel-select"
+                        value={leadStatusFilter}
+                        onChange={(e) => setLeadStatusFilter(e.target.value)}
+                      >
+                        <option value="ALL">All Statuses ({inquiries.length})</option>
+                        {LEAD_STATUS_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
-                  <div className="select-wrap select-wrap-compact">
-                    <label htmlFor="lead-status-filter" className="sr-only">
-                      Filter by lead status
-                    </label>
-                    <select
-                      id="lead-status-filter"
-                      className="vercel-select"
-                      value={leadStatusFilter}
-                      onChange={(e) => setLeadStatusFilter(e.target.value)}
+
+                  {filteredInquiries.length === 0 ? (
+                    <div className="quote-empty">
+                      <p>
+                        {inquiries.length === 0
+                          ? "No buyer inquiries captured yet. Inquiries appear here when customers download a quotation PDF."
+                          : "No inquiries match the selected status filter."}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="quote-table-wrap">
+                      <table className="quote-table">
+                        <thead>
+                          <tr>
+                            <th>Date &amp; Time</th>
+                            <th>Name / Property</th>
+                            <th>Phone</th>
+                            <th>City</th>
+                            <th>Quoted Items</th>
+                            <th className="num">Grand Total</th>
+                            <th>Status</th>
+                            <th>Discussion Notes</th>
+                            {leadToolsUnlocked && <th className="num">Delete</th>}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredInquiries.map((inq) => {
+                            const currentDraft = noteDrafts[inq.id] ?? inq.adminNote ?? "";
+                            const noteDirty = currentDraft.trim() !== (inq.adminNote || "").trim();
+                            return (
+                              <tr key={inq.id}>
+                                <td className="mono">
+                                  {inq.createdAt
+                                    ? inq.createdAt.toLocaleString("en-IN", {
+                                        day: "2-digit",
+                                        month: "short",
+                                        year: "numeric",
+                                        hour: "2-digit",
+                                        minute: "2-digit",
+                                      })
+                                    : "Just now"}
+                                </td>
+                                <td>
+                                  <strong>{inq.customerName}</strong>
+                                </td>
+                                <td className="mono">
+                                  <a
+                                    href={`https://wa.me/${inq.phone.replace(/\D/g, "").length === 10 ? "91" + inq.phone.replace(/\D/g, "") : inq.phone.replace(/\D/g, "")}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="lead-phone-link"
+                                  >
+                                    {inq.phone}
+                                  </a>
+                                </td>
+                                <td>{inq.city}</td>
+                                <td>
+                                  {inq.items.length > 0
+                                    ? inq.items.map((it) => `${it.categoryName} (${it.qty})`).join(", ")
+                                    : inq.quoteType}
+                                </td>
+                                <td className="num">
+                                  <strong>{formatINR(inq.grandTotal)}</strong>
+                                </td>
+                                <td>
+                                  <select
+                                    className={`lead-status-select status-${inq.status}`}
+                                    value={inq.status}
+                                    disabled={savingLeadId === inq.id}
+                                    aria-label={`Status for ${inq.customerName}`}
+                                    onChange={(e) => handleLeadStatusChange(inq.id, e.target.value as LeadStatus)}
+                                  >
+                                    {LEAD_STATUS_OPTIONS.map((opt) => (
+                                      <option key={opt.value} value={opt.value}>
+                                        {opt.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </td>
+                                <td>
+                                  <div className="lead-note-cell">
+                                    <input
+                                      type="text"
+                                      className="lead-note-input"
+                                      placeholder="Add discussion note..."
+                                      value={currentDraft}
+                                      aria-label={`Discussion note for ${inq.customerName}`}
+                                      onChange={(e) =>
+                                        setNoteDrafts((prev) => ({
+                                          ...prev,
+                                          [inq.id]: e.target.value,
+                                        }))
+                                      }
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter" && noteDirty) {
+                                          e.preventDefault();
+                                          handleSaveLeadNote(inq.id);
+                                        }
+                                      }}
+                                    />
+                                    {noteDirty && (
+                                      <button
+                                        type="button"
+                                        className="lead-note-save-btn"
+                                        disabled={savingLeadId === inq.id}
+                                        onClick={() => handleSaveLeadNote(inq.id)}
+                                      >
+                                        Save
+                                      </button>
+                                    )}
+                                  </div>
+                                </td>
+                                {leadToolsUnlocked && (
+                                  <td className="num">
+                                    <button
+                                      type="button"
+                                      className="lead-delete-btn"
+                                      disabled={savingLeadId === inq.id}
+                                      onClick={() => handleDeleteLead(inq)}
+                                    >
+                                      Delete
+                                    </button>
+                                  </td>
+                                )}
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+
+                {leadToolsUnlocked && (
+                  <form className="admin-card admin-card-slate" onSubmit={handleUpdatePasscode}>
+                    <div className="admin-card-head">
+                      <div>
+                        <h2>Admin Passcode</h2>
+                        <p className="section-sub">Update the passcode used to unlock this admin dashboard.</p>
+                      </div>
+                    </div>
+
+                    <div className="field-group">
+                      <label htmlFor="new-passcode">New Passcode (min 4 chars)</label>
+                      <input
+                        id="new-passcode"
+                        type="password"
+                        className="admin-input mono"
+                        placeholder="Enter new admin passcode..."
+                        value={newPasscode}
+                        onChange={(e) => setNewPasscode(e.target.value)}
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="btn btn-secondary"
+                      disabled={updatingPasscode || newPasscode.trim().length < 4}
                     >
-                      <option value="ALL">All Statuses ({inquiries.length})</option>
-                      {LEAD_STATUS_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
+                      {updatingPasscode ? "Updating..." : "Update Passcode"}
+                    </button>
+                  </form>
+                )}
+              </div>
+            ) : (
+              <>
+                <div className="admin-rates-layout">
+                  {/* Main Card: Multi-Shade Base Fabric Rates + Transport */}
+                  <form className="admin-card" onSubmit={handleSaveRates}>
+                    <div className="admin-card-head">
+                      <div>
+                        <h2>Base Fabric Rates (₹ / Meter, Excl. Transport)</h2>
+                        <p className="section-sub">
+                          Edit <strong>WHITE</strong> and <strong>DYED</strong> base rates + transport per meter
+                          (LIGHT &amp; MEDIUM are currently disabled). Transport (+₹
+                          {Number.isFinite(Number(draftTransport)) ? Number(draftTransport) : savedTransport}/mtr) is
+                          added automatically during GLR calculation.
+                        </p>
+                      </div>
+                      <div className="admin-head-badges">
+                        <span className={`tier-status-badge${pendingChangesCount > 0 ? " outline" : ""}`}>
+                          {pendingChangesCount > 0 ? `${pendingChangesCount} Pending Change(s)` : "Synced"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="transport-bar">
+                      <div className="transport-field">
+                        <label htmlFor="transport-per-mtr">Transport Addition (₹ / Meter)</label>
+                        <input
+                          id="transport-per-mtr"
+                          type="number"
+                          step="any"
+                          min="0"
+                          className="admin-rate-input admin-rate-input-sm"
+                          value={draftTransport}
+                          onChange={(e) => setDraftTransport(e.target.value)}
+                        />
+                        <span className="transport-saved-hint">Saved: ₹{savedTransport}/mtr</span>
+                      </div>
+
+                      <div className="transport-preview-select">
+                        <label htmlFor="glr-preview-shade">Super King GLR Preview Shade:</label>
+                        <select
+                          id="glr-preview-shade"
+                          className="vercel-select vercel-select-sm"
+                          value={previewShade}
+                          onChange={(e) => setPreviewShade(e.target.value as ShadeKey)}
+                        >
+                          {SHADE_KEYS.map((s) => (
+                            <option key={s} value={s} disabled={DISABLED_SHADES.has(s)}>
+                              {formatShadeLabel(s)}
+                              {DISABLED_SHADES.has(s) ? " (Disabled)" : ""}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="quote-table-wrap">
+                      <table className="quote-table multi-shade-table">
+                        <thead>
+                          <tr>
+                            <th>TC / Fabric</th>
+                            {SHADE_KEYS.map((shade) => {
+                              const isDisabled = DISABLED_SHADES.has(shade);
+                              return (
+                                <th key={shade} className={`num${isDisabled ? " shade-col-disabled" : ""}`}>
+                                  <div>{formatShadeLabel(shade)}</div>
+                                  <div className="matrix-th-sub">
+                                    {isDisabled ? "Disabled" : "Base ₹/mtr"}
+                                  </div>
+                                </th>
+                              );
+                            })}
+                            <th className="num">
+                              <div>Super King GLR</div>
+                              <div className="matrix-th-sub">
+                                {formatShadeLabel(previewShade)} (incl. trans)
+                              </div>
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {FABRIC_KEYS.map((key) => {
+                            const draftRow = draftRates[key] || { WHITE: "", LIGHT: "", MEDIUM: "", DARK: "" };
+                            const previewMap: FabricRatesMap = {
+                              ...savedRates,
+                              [key]: {
+                                WHITE: Number(draftRow.WHITE) || savedRates[key]?.WHITE || 0,
+                                ...(draftRow.LIGHT !== "" ? { LIGHT: Number(draftRow.LIGHT) } : {}),
+                                ...(draftRow.MEDIUM !== "" ? { MEDIUM: Number(draftRow.MEDIUM) } : {}),
+                                ...(draftRow.DARK !== "" ? { DARK: Number(draftRow.DARK) } : {}),
+                              },
+                            };
+                            const previewTransport = Number.isFinite(Number(draftTransport))
+                              ? Number(draftTransport)
+                              : savedTransport;
+                            const previewGlr =
+                              calculateProductRate(
+                                "ONLY BEDSHEET",
+                                key,
+                                previewShade,
+                                'SUPER KING (108" X 108")',
+                                previewMap,
+                                previewTransport
+                              )?.glr ?? null;
+
+                            return (
+                              <tr key={key}>
+                                <td>
+                                  <strong>{key}</strong>
+                                </td>
+                                {SHADE_KEYS.map((shade) => {
+                                  const hasSlot =
+                                    DEFAULT_FABRIC_RATES[key][shade] !== undefined ||
+                                    savedRates[key]?.[shade] !== undefined;
+                                  if (!hasSlot) {
+                                    return (
+                                      <td key={shade} className="num matrix-na">
+                                        —
+                                      </td>
+                                    );
+                                  }
+                                  const isDisabled = DISABLED_SHADES.has(shade);
+                                  const oldRate = Number(
+                                    savedRates[key]?.[shade] ?? DEFAULT_FABRIC_RATES[key][shade] ?? 0
+                                  );
+                                  const draftStr = draftRow[shade] ?? "";
+                                  const draftNum = Number(draftStr);
+                                  const isDirty = Number.isFinite(draftNum) && draftNum > 0 && draftNum !== oldRate;
+                                  const diff = isDirty ? Number((draftNum - oldRate).toFixed(2)) : 0;
+
+                                  return (
+                                    <td key={shade} className={`num${isDisabled ? " shade-col-disabled" : ""}`}>
+                                      <div className="shade-input-cell">
+                                        <input
+                                          type="number"
+                                          step="any"
+                                          min="1"
+                                          disabled={isDisabled}
+                                          className={`admin-rate-input admin-rate-input-sm${isDirty ? " dirty" : ""}`}
+                                          value={draftStr}
+                                          aria-label={`New ${formatShadeLabel(shade)} base rate for ${key}`}
+                                          onChange={(e) =>
+                                            setDraftRates((prev) => ({
+                                              ...prev,
+                                              [key]: {
+                                                ...prev[key],
+                                                [shade]: e.target.value,
+                                              },
+                                            }))
+                                          }
+                                        />
+                                        <span className="shade-saved-hint">
+                                          {isDirty ? (
+                                            <span className={`diff-inline ${diff > 0 ? "up" : "down"}`}>
+                                              {diff > 0 ? `+₹${diff}` : `-₹${Math.abs(diff)}`} (was ₹{oldRate})
+                                            </span>
+                                          ) : (
+                                            `Saved ₹${oldRate}`
+                                          )}
+                                        </span>
+                                      </div>
+                                    </td>
+                                  );
+                                })}
+                                <td className="num">
+                                  {previewGlr != null ? (
+                                    <strong>{formatINR(previewGlr)}</strong>
+                                  ) : (
+                                    <span className="matrix-na">—</span>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="admin-save-bar">
+                      <div className="field-group">
+                        <label htmlFor="change-note">Price Change Note (Optional)</label>
+                        <input
+                          id="change-note"
+                          type="text"
+                          className="admin-input"
+                          placeholder="e.g., Mill yarn revision / Seasonal shade update"
+                          value={changeNote}
+                          onChange={(e) => setChangeNote(e.target.value)}
+                        />
+                      </div>
+                      <button type="submit" className="btn btn-primary" disabled={saving || pendingChangesCount === 0}>
+                        {saving ? "Saving to Firebase..." : "Save Changes & Log History"}
+                      </button>
+                    </div>
+                  </form>
+
+                  {/* Formula Reference */}
+                  <div className="admin-card">
+                    <div className="admin-card-head">
+                      <h2>Live Formula Reference</h2>
+                    </div>
+                    <ol className="terms-list">
+                      <li>
+                        <strong>Effective Rate / Meter:</strong> <code>baseRate[shade] + transportPerMeter</code>{" "}
+                        (transport currently ₹{savedTransport}/mtr).
+                      </li>
+                      <li>
+                        <strong>Fabric Cost:</strong> <code>mtrRequirement × effectiveRate</code> (Bedsheet Super King
+                        = 2.85m).
+                      </li>
+                      <li>
+                        <strong>Stitching + Packaging:</strong> Bedsheet ₹18+₹3, Pillow Cover ₹18+₹1, Duvet Cover
+                        ₹105.5+₹6.
+                      </li>
+                      <li>
+                        <strong>Overhead &amp; GLR:</strong> <code>Math.ceil((baseCost × 1.075) / 0.95)</code>.
+                      </li>
+                    </ol>
                   </div>
                 </div>
 
-                {filteredInquiries.length === 0 ? (
-                  <div className="quote-empty">
-                    <p>
-                      {inquiries.length === 0
-                        ? "No buyer inquiries captured yet. Inquiries appear here when customers download a quotation PDF."
-                        : "No inquiries match the selected status filter."}
-                    </p>
+                {/* Full-Width Price Change History Log */}
+                <section className="admin-card admin-card-slate" aria-label="Price Change History">
+                  <div className="admin-card-head">
+                    <div>
+                      <h2>Price Change History</h2>
+                      <p className="section-sub">
+                        Chronological log tracking when each shade or transport rate changed and from what value.
+                      </p>
+                    </div>
+                    <div className="history-filters">
+                      <div className="select-wrap select-wrap-compact">
+                        <label htmlFor="history-fabric-filter" className="sr-only">
+                          Filter by fabric
+                        </label>
+                        <select
+                          id="history-fabric-filter"
+                          className="vercel-select"
+                          value={historyFabricFilter}
+                          onChange={(e) => setHistoryFabricFilter(e.target.value)}
+                        >
+                          <option value="ALL">All Fabrics ({history.length})</option>
+                          <option value="TRANSPORT">TRANSPORT</option>
+                          {FABRIC_KEYS.map((k) => (
+                            <option key={k} value={k}>
+                              {k}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="select-wrap select-wrap-compact">
+                        <label htmlFor="history-shade-filter" className="sr-only">
+                          Filter by shade
+                        </label>
+                        <select
+                          id="history-shade-filter"
+                          className="vercel-select"
+                          value={historyShadeFilter}
+                          onChange={(e) => setHistoryShadeFilter(e.target.value)}
+                        >
+                          <option value="ALL">All Shades</option>
+                          {SHADE_KEYS.map((s) => (
+                            <option key={s} value={s} disabled={DISABLED_SHADES.has(s)}>
+                              {formatShadeLabel(s)}
+                            </option>
+                          ))}
+                          <option value="TRANSPORT">TRANSPORT</option>
+                        </select>
+                      </div>
+                    </div>
                   </div>
-                ) : (
-                  <div className="quote-table-wrap">
-                    <table className="quote-table">
-                      <thead>
-                        <tr>
-                          <th>Date &amp; Time</th>
-                          <th>Name / Property</th>
-                          <th>Phone</th>
-                          <th>City</th>
-                          <th>Quoted Items</th>
-                          <th className="num">Grand Total</th>
-                          <th>Status</th>
-                          <th>Discussion Notes</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filteredInquiries.map((inq) => {
-                          const currentDraft = noteDrafts[inq.id] ?? inq.adminNote ?? "";
-                          const noteDirty = currentDraft.trim() !== (inq.adminNote || "").trim();
-                          return (
-                            <tr key={inq.id}>
+
+                  {filteredHistory.length === 0 ? (
+                    <div className="quote-empty">
+                      <p>No price changes match the filter. Edit any rate above and save to log an audit entry.</p>
+                    </div>
+                  ) : (
+                    <div className="quote-table-wrap">
+                      <table className="quote-table">
+                        <thead>
+                          <tr>
+                            <th>Date &amp; Time</th>
+                            <th>Fabric</th>
+                            <th>Shade</th>
+                            <th className="num">From (Old)</th>
+                            <th className="num">To (New)</th>
+                            <th className="num">Change</th>
+                            <th>Note</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredHistory.map((entry) => (
+                            <tr key={entry.id}>
                               <td className="mono">
-                                {inq.createdAt
-                                  ? inq.createdAt.toLocaleString("en-IN", {
+                                {entry.changedAt
+                                  ? entry.changedAt.toLocaleString("en-IN", {
                                       day: "2-digit",
                                       month: "short",
                                       year: "numeric",
@@ -440,317 +971,38 @@ export default function AdminPage() {
                                   : "Just now"}
                               </td>
                               <td>
-                                <strong>{inq.customerName}</strong>
+                                <strong>{entry.fabricKey}</strong>
                               </td>
-                              <td className="mono">
-                                <a
-                                  href={`https://wa.me/${inq.phone.replace(/\D/g, "").length === 10 ? "91" + inq.phone.replace(/\D/g, "") : inq.phone.replace(/\D/g, "")}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="lead-phone-link"
-                                >
-                                  {inq.phone}
-                                </a>
-                              </td>
-                              <td>{inq.city}</td>
                               <td>
-                                {inq.items.length > 0
-                                  ? inq.items.map((it) => `${it.categoryName} (${it.qty})`).join(", ")
-                                  : inq.quoteType}
+                                <span className={`shade-badge shade-${entry.shade.toLowerCase()}`}>
+                                  {formatShadeLabel(entry.shade)}
+                                </span>
+                              </td>
+                              <td className="num">{formatINR(entry.oldPrice)}</td>
+                              <td className="num">
+                                <strong>{formatINR(entry.newPrice)}</strong>
                               </td>
                               <td className="num">
-                                <strong>{formatINR(inq.grandTotal)}</strong>
-                              </td>
-                              <td>
-                                <select
-                                  className={`lead-status-select status-${inq.status}`}
-                                  value={inq.status}
-                                  disabled={savingLeadId === inq.id}
-                                  aria-label={`Status for ${inq.customerName}`}
-                                  onChange={(e) => handleLeadStatusChange(inq.id, e.target.value as LeadStatus)}
+                                <span
+                                  className={`delta-pill ${
+                                    entry.delta > 0 ? "up" : entry.delta < 0 ? "down" : "same"
+                                  }`}
                                 >
-                                  {LEAD_STATUS_OPTIONS.map((opt) => (
-                                    <option key={opt.value} value={opt.value}>
-                                      {opt.label}
-                                    </option>
-                                  ))}
-                                </select>
+                                  {entry.delta > 0
+                                    ? `+₹${entry.delta}`
+                                    : entry.delta < 0
+                                    ? `-₹${Math.abs(entry.delta)}`
+                                    : "₹0"}
+                                </span>
                               </td>
-                              <td>
-                                <div className="lead-note-cell">
-                                  <input
-                                    type="text"
-                                    className="lead-note-input"
-                                    placeholder="Add discussion note..."
-                                    value={currentDraft}
-                                    aria-label={`Discussion note for ${inq.customerName}`}
-                                    onChange={(e) =>
-                                      setNoteDrafts((prev) => ({
-                                        ...prev,
-                                        [inq.id]: e.target.value,
-                                      }))
-                                    }
-                                    onKeyDown={(e) => {
-                                      if (e.key === "Enter" && noteDirty) {
-                                        e.preventDefault();
-                                        handleSaveLeadNote(inq.id);
-                                      }
-                                    }}
-                                  />
-                                  {noteDirty && (
-                                    <button
-                                      type="button"
-                                      className="lead-note-save-btn"
-                                      disabled={savingLeadId === inq.id}
-                                      onClick={() => handleSaveLeadNote(inq.id)}
-                                    >
-                                      Save
-                                    </button>
-                                  )}
-                                </div>
-                              </td>
+                              <td>{entry.note || "—"}</td>
                             </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </section>
-            ) : (
-              <>
-            <div className="admin-grid">
-              {/* Left: White Fabric Rates Table */}
-              <form className="admin-card" onSubmit={handleSaveRates}>
-                <div className="admin-card-head">
-                  <div>
-                    <h2>White Fabric Rates (₹ / Meter)</h2>
-                    <p className="section-sub">
-                      Includes +3 transport per meter. Saving updates the user UI live and logs every change below.
-                    </p>
-                  </div>
-                  <span className={`tier-status-badge${pendingChangesCount > 0 ? " outline" : ""}`}>
-                    {pendingChangesCount > 0 ? `${pendingChangesCount} Pending Change(s)` : "Synced"}
-                  </span>
-                </div>
-
-                <div className="quote-table-wrap">
-                  <table className="quote-table">
-                    <thead>
-                      <tr>
-                        <th>TC / Fabric</th>
-                        <th className="num">Saved (WHITE)</th>
-                        <th className="num">New Rate (₹)</th>
-                        <th className="num">Diff</th>
-                        <th className="num">Super King GLR</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {FABRIC_KEYS.map((key) => {
-                        const oldRate = Number(savedRates[key]?.WHITE ?? DEFAULT_FABRIC_RATES[key].WHITE ?? 0);
-                        const draftNum = Number(draftWhite[key]);
-                        const valid = Number.isFinite(draftNum) && draftNum > 0;
-                        const diff = valid ? Number((draftNum - oldRate).toFixed(2)) : 0;
-
-                        const previewRatesMap: FabricRatesMap = {
-                          ...savedRates,
-                          [key]: { ...savedRates[key], WHITE: valid ? draftNum : oldRate },
-                        };
-                        const previewGlr =
-                          calculateProductRate("ONLY BEDSHEET", key, "WHITE", 'SUPER KING (108" X 108")', previewRatesMap)
-                            ?.glr ?? 0;
-
-                        return (
-                          <tr key={key}>
-                            <td>
-                              <strong>{key}</strong>
-                            </td>
-                            <td className="num">{formatINR(oldRate)}</td>
-                            <td className="num">
-                              <input
-                                type="number"
-                                step="any"
-                                min="1"
-                                className="admin-rate-input"
-                                value={draftWhite[key]}
-                                aria-label={`New WHITE rate for ${key}`}
-                                onChange={(e) =>
-                                  setDraftWhite((prev) => ({
-                                    ...prev,
-                                    [key]: e.target.value,
-                                  }))
-                                }
-                              />
-                            </td>
-                            <td className="num">
-                              <span
-                                className={`delta-pill ${diff > 0 ? "up" : diff < 0 ? "down" : "same"}`}
-                              >
-                                {diff > 0 ? `+₹${diff}` : diff < 0 ? `-₹${Math.abs(diff)}` : "—"}
-                              </span>
-                            </td>
-                            <td className="num">
-                              <strong>{formatINR(previewGlr)}</strong>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="admin-save-bar">
-                  <div className="field-group">
-                    <label htmlFor="change-note">Price Change Note (Optional)</label>
-                    <input
-                      id="change-note"
-                      type="text"
-                      className="admin-input"
-                      placeholder="e.g., Mill yarn revision / Seasonal update"
-                      value={changeNote}
-                      onChange={(e) => setChangeNote(e.target.value)}
-                    />
-                  </div>
-                  <button type="submit" className="btn btn-primary" disabled={saving || pendingChangesCount === 0}>
-                    {saving ? "Saving to Firebase..." : "Save Changes & Log History"}
-                  </button>
-                </div>
-              </form>
-
-              {/* Right: Passcode Management + Info */}
-              <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-                <form className="admin-card admin-card-slate" onSubmit={handleUpdatePasscode}>
-                  <div className="admin-card-head">
-                    <div>
-                      <h2>Admin Passcode</h2>
-                      <p className="section-sub">Update the passcode used to unlock this admin dashboard.</p>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
-                  </div>
-
-                  <div className="field-group">
-                    <label htmlFor="new-passcode">New Passcode (min 4 chars)</label>
-                    <input
-                      id="new-passcode"
-                      type="password"
-                      className="admin-input mono"
-                      placeholder="Enter new admin passcode..."
-                      value={newPasscode}
-                      onChange={(e) => setNewPasscode(e.target.value)}
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="btn btn-secondary"
-                    disabled={updatingPasscode || newPasscode.trim().length < 4}
-                  >
-                    {updatingPasscode ? "Updating..." : "Update Passcode"}
-                  </button>
-                </form>
-
-                <div className="admin-card">
-                  <div className="admin-card-head">
-                    <h2>Live Formula Reference</h2>
-                  </div>
-                  <ol className="terms-list">
-                    <li>
-                      <strong>Fabric Cost:</strong> <code>mtrRequirement × whiteRate</code> (Bedsheet Super King = 2.85m).
-                    </li>
-                    <li>
-                      <strong>Stitching + Packaging:</strong> Bedsheet ₹18+₹3, Pillow Cover ₹18+₹1, Duvet Cover ₹105.5+₹6.
-                    </li>
-                    <li>
-                      <strong>Overhead &amp; GLR:</strong> <code>Math.ceil((baseCost × 1.075) / 0.95)</code>.
-                    </li>
-                  </ol>
-                </div>
-              </div>
-            </div>
-
-            {/* Full-Width Price Change History Log */}
-            <section className="admin-card admin-card-slate" aria-label="Price Change History">
-              <div className="admin-card-head">
-                <div>
-                  <h2>Price Change History</h2>
-                  <p className="section-sub">
-                    Chronological log tracking when each fabric rate changed and from what value.
-                  </p>
-                </div>
-                <div className="select-wrap select-wrap-compact">
-                  <label htmlFor="history-filter" className="sr-only">
-                    Filter by fabric
-                  </label>
-                  <select
-                    id="history-filter"
-                    className="vercel-select"
-                    value={historyFilter}
-                    onChange={(e) => setHistoryFilter(e.target.value)}
-                  >
-                    <option value="ALL">All Fabrics ({history.length})</option>
-                    {FABRIC_KEYS.map((k) => (
-                      <option key={k} value={k}>
-                        {k}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {filteredHistory.length === 0 ? (
-                <div className="quote-empty">
-                  <p>No price changes logged yet. Edit any rate above and save to create your first audit entry.</p>
-                </div>
-              ) : (
-                <div className="quote-table-wrap">
-                  <table className="quote-table">
-                    <thead>
-                      <tr>
-                        <th>Date &amp; Time</th>
-                        <th>Fabric (WHITE)</th>
-                        <th className="num">From (Old)</th>
-                        <th className="num">To (New)</th>
-                        <th className="num">Change</th>
-                        <th>Note</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredHistory.map((entry) => (
-                        <tr key={entry.id}>
-                          <td className="mono">
-                            {entry.changedAt
-                              ? entry.changedAt.toLocaleString("en-IN", {
-                                  day: "2-digit",
-                                  month: "short",
-                                  year: "numeric",
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                })
-                              : "Just now"}
-                          </td>
-                          <td>
-                            <strong>{entry.fabricKey}</strong>
-                          </td>
-                          <td className="num">{formatINR(entry.oldPrice)}</td>
-                          <td className="num">
-                            <strong>{formatINR(entry.newPrice)}</strong>
-                          </td>
-                          <td className="num">
-                            <span className={`delta-pill ${entry.delta > 0 ? "up" : entry.delta < 0 ? "down" : "same"}`}>
-                              {entry.delta > 0
-                                ? `+₹${entry.delta}`
-                                : entry.delta < 0
-                                ? `-₹${Math.abs(entry.delta)}`
-                                : "₹0"}
-                            </span>
-                          </td>
-                          <td>{entry.note || "—"}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
+                  )}
+                </section>
               </>
             )}
           </>

@@ -1,6 +1,7 @@
 import {
   addDoc,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   limit,
@@ -16,15 +17,18 @@ import {
 import { db } from "./firebase";
 import {
   DEFAULT_FABRIC_RATES,
+  DEFAULT_TRANSPORT_PER_METER,
   FABRIC_KEYS,
   FabricKey,
   FabricRatesMap,
+  SHADE_KEYS,
+  ShadeKey,
 } from "./linenData";
 
 export interface PriceHistoryEntry {
   id: string;
-  fabricKey: FabricKey;
-  shade: "WHITE";
+  fabricKey: string;
+  shade: ShadeKey | "TRANSPORT";
   oldPrice: number;
   newPrice: number;
   delta: number;
@@ -59,13 +63,14 @@ export async function ensureInitialFirestoreDocs(): Promise<void> {
   if (!ratesSnap.exists()) {
     await setDoc(FABRIC_RATES_DOC, {
       rates: cloneDefaultRates(),
+      transportPerMeter: DEFAULT_TRANSPORT_PER_METER,
       updatedAt: serverTimestamp(),
     });
   }
 }
 
 export function subscribeToFabricRates(
-  onUpdate: (rates: FabricRatesMap, updatedAt: Date | null) => void,
+  onUpdate: (rates: FabricRatesMap, transportPerMeter: number, updatedAt: Date | null) => void,
   onError?: (err: Error) => void
 ): () => void {
   ensureInitialFirestoreDocs().catch(() => {
@@ -76,15 +81,20 @@ export function subscribeToFabricRates(
     FABRIC_RATES_DOC,
     (snap) => {
       if (!snap.exists()) {
-        onUpdate(cloneDefaultRates(), null);
+        onUpdate(cloneDefaultRates(), DEFAULT_TRANSPORT_PER_METER, null);
         return;
       }
       const data = snap.data() as {
         rates?: Partial<FabricRatesMap>;
+        transportPerMeter?: number;
         updatedAt?: Timestamp;
       };
+      const transport =
+        typeof data.transportPerMeter === "number" && data.transportPerMeter >= 0
+          ? data.transportPerMeter
+          : DEFAULT_TRANSPORT_PER_METER;
       const updatedAt = data.updatedAt instanceof Timestamp ? data.updatedAt.toDate() : null;
-      onUpdate(mergeWithDefaults(data.rates), updatedAt);
+      onUpdate(mergeWithDefaults(data.rates), transport, updatedAt);
     },
     (err) => {
       if (onError) onError(err);
@@ -114,43 +124,73 @@ export async function updateAdminPasscode(newPasscode: string): Promise<void> {
   );
 }
 
-export async function saveWhiteFabricRates(
-  nextWhiteRates: Record<FabricKey, number>,
+export async function saveAllFabricRates(
+  nextRatesInput: FabricRatesMap,
+  nextTransportInput: number,
   note = ""
 ): Promise<{ changedCount: number }> {
   await ensureInitialFirestoreDocs();
   const snap = await getDoc(FABRIC_RATES_DOC);
-  const currentRates = mergeWithDefaults(
-    snap.exists() ? (snap.data() as { rates?: Partial<FabricRatesMap> }).rates : undefined
-  );
+  const rawDoc = snap.exists()
+    ? (snap.data() as { rates?: Partial<FabricRatesMap>; transportPerMeter?: number })
+    : {};
+  const currentRates = mergeWithDefaults(rawDoc.rates);
+  const currentTransport =
+    typeof rawDoc.transportPerMeter === "number" && rawDoc.transportPerMeter >= 0
+      ? rawDoc.transportPerMeter
+      : DEFAULT_TRANSPORT_PER_METER;
+
+  const cleanTransport =
+    Number.isFinite(nextTransportInput) && nextTransportInput >= 0
+      ? Math.round(nextTransportInput * 100) / 100
+      : currentTransport;
 
   const nextRates = cloneDefaultRates();
   const changes: Array<{
-    fabricKey: FabricKey;
+    fabricKey: string;
+    shade: ShadeKey | "TRANSPORT";
     oldPrice: number;
     newPrice: number;
     delta: number;
   }> = [];
 
   FABRIC_KEYS.forEach((key) => {
-    const oldVal = Number(currentRates[key]?.WHITE ?? DEFAULT_FABRIC_RATES[key].WHITE ?? 0);
-    const rawNext = Number(nextWhiteRates[key]);
-    const newVal = Number.isFinite(rawNext) && rawNext > 0 ? Math.round(rawNext * 100) / 100 : oldVal;
+    const updatedRow: Partial<Record<ShadeKey, number>> = { ...currentRates[key] };
 
-    nextRates[key] = {
-      ...currentRates[key],
-      WHITE: newVal,
-    };
+    SHADE_KEYS.forEach((shade) => {
+      const defVal = DEFAULT_FABRIC_RATES[key][shade];
+      const curVal = currentRates[key]?.[shade];
+      // Skip shade cells that don't exist for this fabric (e.g. 400 TC STRIPE 1CM in LIGHT/MEDIUM/DARK)
+      if (defVal == null && curVal == null) return;
 
-    if (newVal !== oldVal) {
-      changes.push({
-        fabricKey: key,
-        oldPrice: oldVal,
-        newPrice: newVal,
-        delta: Number((newVal - oldVal).toFixed(2)),
-      });
-    }
+      const oldVal = Number(curVal ?? defVal ?? 0);
+      const rawNext = Number(nextRatesInput[key]?.[shade]);
+      const newVal = Number.isFinite(rawNext) && rawNext > 0 ? Math.round(rawNext * 100) / 100 : oldVal;
+
+      updatedRow[shade] = newVal;
+      if (newVal !== oldVal) {
+        changes.push({
+          fabricKey: key,
+          shade,
+          oldPrice: oldVal,
+          newPrice: newVal,
+          delta: Number((newVal - oldVal).toFixed(2)),
+        });
+      }
+    });
+
+    nextRates[key] = updatedRow;
   });
+
+  if (cleanTransport !== currentTransport) {
+    changes.push({
+      fabricKey: "TRANSPORT / MTR",
+      shade: "TRANSPORT",
+      oldPrice: currentTransport,
+      newPrice: cleanTransport,
+      delta: Number((cleanTransport - currentTransport).toFixed(2)),
+    });
+  }
 
   if (changes.length === 0) {
     return { changedCount: 0 };
@@ -161,6 +201,7 @@ export async function saveWhiteFabricRates(
     FABRIC_RATES_DOC,
     {
       rates: nextRates,
+      transportPerMeter: cleanTransport,
       updatedAt: serverTimestamp(),
     },
     { merge: true }
@@ -171,7 +212,7 @@ export async function saveWhiteFabricRates(
     const historyRef = doc(PRICE_HISTORY_COL);
     batch.set(historyRef, {
       fabricKey: ch.fabricKey,
-      shade: "WHITE",
+      shade: ch.shade,
       oldPrice: ch.oldPrice,
       newPrice: ch.newPrice,
       delta: ch.delta,
@@ -182,23 +223,6 @@ export async function saveWhiteFabricRates(
 
   await batch.commit();
   return { changedCount: changes.length };
-}
-
-export async function recordManualHistoryNote(
-  fabricKey: FabricKey,
-  oldPrice: number,
-  newPrice: number,
-  note: string
-): Promise<void> {
-  await addDoc(PRICE_HISTORY_COL, {
-    fabricKey,
-    shade: "WHITE",
-    oldPrice,
-    newPrice,
-    delta: Number((newPrice - oldPrice).toFixed(2)),
-    note: note.trim() || "Manual log entry",
-    changedAt: serverTimestamp(),
-  });
 }
 
 export function subscribeToPriceHistory(
@@ -212,8 +236,8 @@ export function subscribeToPriceHistory(
     (snap) => {
       const entries: PriceHistoryEntry[] = snap.docs.map((d) => {
         const data = d.data() as {
-          fabricKey: FabricKey;
-          shade?: "WHITE";
+          fabricKey: string;
+          shade?: ShadeKey | "TRANSPORT";
           oldPrice: number;
           newPrice: number;
           delta?: number;
@@ -310,6 +334,11 @@ export async function updateInquiryLead(
     ...updates,
     updatedAt: serverTimestamp(),
   });
+}
+
+export async function deleteInquiryLead(inquiryId: string): Promise<void> {
+  const ref = doc(db, "inquiries", inquiryId);
+  await deleteDoc(ref);
 }
 
 export function subscribeToInquiries(

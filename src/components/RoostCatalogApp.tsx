@@ -8,6 +8,7 @@ import {
   CATEGORY_ORDER,
   CategoryKey,
   DEFAULT_FABRIC_RATES,
+  DEFAULT_TRANSPORT_PER_METER,
   ENGLISH_TERMS,
   FabricKey,
   FabricRatesMap,
@@ -94,8 +95,9 @@ function getValidStyleIndices(catKey: CategoryKey, threadIdx: number, ratesMap: 
 export default function RoostCatalogApp() {
   const searchParams = useSearchParams();
 
-  // Live Firestore fabric rates (starts with defaults so SSR & initial render are instant)
+  // Live Firestore fabric rates & transport (starts with defaults so SSR & initial render are instant)
   const [fabricRates, setFabricRates] = useState<FabricRatesMap>(DEFAULT_FABRIC_RATES);
+  const [transportPerMeter, setTransportPerMeter] = useState<number>(DEFAULT_TRANSPORT_PER_METER);
   const [ratesLive, setRatesLive] = useState(false);
 
   // Bilingual terms state
@@ -164,10 +166,6 @@ export default function RoostCatalogApp() {
       setBuyerError("Please enter a valid phone / WhatsApp number.");
       return;
     }
-    if (!cleanCity) {
-      setBuyerError("Please enter your city.");
-      return;
-    }
 
     setBuyerError("");
     setPdfDownloadPhase("downloading");
@@ -194,7 +192,7 @@ export default function RoostCatalogApp() {
       const leadPayload = {
         customerName: cleanName,
         phone: cleanPhone,
-        city: cleanCity,
+        city: cleanCity || "—",
         quoteType: pendingPdf.modeLabel,
         items: itemSummaries,
         baseSubtotal,
@@ -233,8 +231,9 @@ export default function RoostCatalogApp() {
   // Subscribe to real-time fabric rates from Firebase Firestore
   useEffect(() => {
     const unsub = subscribeToFabricRates(
-      (nextRates) => {
+      (nextRates, nextTransport) => {
         setFabricRates(nextRates);
+        setTransportPerMeter(nextTransport);
         setRatesLive(true);
       },
       () => {
@@ -336,7 +335,7 @@ export default function RoostCatalogApp() {
     prevImageRef.current = activeImage;
   }, [activeImage]);
 
-  const unitRate = computeCatalogUnitRate(cat, threadObj, styleObj, sizeObj, fabricRates);
+  const unitRate = computeCatalogUnitRate(cat, threadObj, styleObj, sizeObj, fabricRates, transportPerMeter);
   const baseSubtotal = unitRate * qty;
   const tier = calculateTier(baseSubtotal);
   const gst = tier.adjustedSubtotal * 0.05;
@@ -429,7 +428,7 @@ export default function RoostCatalogApp() {
       const t = c.threads[entry.threadIdx] || c.threads[0];
       const s = c.styles[entry.styleIdx] || c.styles[0];
       const z = c.sizes[entry.sizeIdx] || c.sizes[0];
-      const rate = computeCatalogUnitRate(c, t, s, z, fabricRates);
+      const rate = computeCatalogUnitRate(c, t, s, z, fabricRates, transportPerMeter);
       const lineBase = rate * entry.qty;
       combinedBase += lineBase;
       return {
@@ -474,7 +473,7 @@ export default function RoostCatalogApp() {
       bagProgress,
       bagWaHref: `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(bagMsg)}`,
     };
-  }, [quoteBag, fabricRates]);
+  }, [quoteBag, fabricRates, transportPerMeter]);
 
   function handleCopyShareLink() {
     if (quoteBag.length === 0) {
@@ -630,7 +629,7 @@ export default function RoostCatalogApp() {
                 {CATEGORY_ORDER.map((catKey) => {
                   const item = CATALOG[catKey];
                   const isActive = activeCategory === catKey;
-                  const minPrice = getMinCatalogPrice(catKey, fabricRates);
+                  const minPrice = getMinCatalogPrice(catKey, fabricRates, transportPerMeter);
                   return (
                     <button
                       key={catKey}
@@ -709,20 +708,55 @@ export default function RoostCatalogApp() {
                   <div className="fixed-specs">
                     <div className="fixed-spec-row">
                       <span className="spec-label">Color</span>
-                      <span className="spec-value">
-                        <span className="swatch-white" aria-hidden="true">
-                          <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
-                            <path
-                              d="M2.2 6.3L4.8 8.9L9.8 3.3"
-                              stroke="#FFFFFF"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
+                      <div className="color-spec-col">
+                        <span className="spec-value">
+                          <span className="swatch-white" aria-hidden="true">
+                            <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
+                              <path
+                                d="M2.2 6.3L4.8 8.9L9.8 3.3"
+                                stroke="#FFFFFF"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          </span>
+                          Pure White
                         </span>
-                        Pure White
-                      </span>
+                        <div className="custom-color-bar">
+                          <span className="custom-color-note">
+                            <span className="mini-palette-dots" aria-hidden="true">
+                              <span style={{ background: "#d6c7b2" }} />
+                              <span style={{ background: "#94a3b8" }} />
+                              <span style={{ background: "#1e3a5f" }} />
+                              <span style={{ background: "#5c3419" }} />
+                            </span>
+                            We have <strong>50+ colors</strong> — for more colors, talk to our team.
+                          </span>
+                          <a
+                            href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+                              `Hello Roost Team, I would like to explore your 50+ custom color options for ${cat.title} (${threadObj.label}, ${styleObj.label}, ${sizeObj.name}). Please share the shade card.`
+                            )}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="color-wa-btn"
+                          >
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                              <path
+                                d="M20.5 11.8C20.5 16.55 16.65 20.4 11.9 20.4C10.38 20.4 8.95 20.01 7.71 19.32L3.5 20.5L4.71 16.41C3.94 15.12 3.5 13.52 3.5 11.8C3.5 7.05 7.35 3.2 12.1 3.2C16.85 3.2 20.5 7.05 20.5 11.8Z"
+                                stroke="currentColor"
+                                strokeWidth="1.9"
+                                strokeLinejoin="round"
+                              />
+                              <path
+                                d="M9.4 9.1C9.2 8.7 9 8.7 8.8 8.7H8.3C8.1 8.7 7.8 8.8 7.6 9.1C7.3 9.4 6.7 10 6.7 11.2C6.7 12.4 7.6 13.6 7.7 13.8C7.8 14 9.4 16.5 11.9 17.5C13.9 18.3 14.3 18.1 14.8 18.1C15.3 18 16.3 17.5 16.5 16.9C16.7 16.3 16.7 15.8 16.6 15.7C16.5 15.6 16.3 15.5 16 15.4C15.7 15.2 14.5 14.6 14.3 14.5C14.1 14.4 13.9 14.4 13.7 14.7C13.5 15 13 15.5 12.9 15.7C12.7 15.9 12.5 15.9 12.2 15.8C11.9 15.6 11 15.3 9.9 14.4C9.1 13.7 8.5 12.8 8.4 12.5C8.2 12.2 8.4 12 8.5 11.9C8.7 11.7 8.8 11.5 9 11.3C9.1 11.1 9.2 11 9.3 10.8C9.4 10.6 9.3 10.4 9.3 10.3C9.2 10.2 9.6 9.5 9.4 9.1Z"
+                                fill="currentColor"
+                              />
+                            </svg>
+                            <span>WhatsApp Team</span>
+                          </a>
+                        </div>
+                      </div>
                     </div>
                     <div className="fixed-spec-row">
                       <span className="spec-label">Stitching</span>
@@ -1389,7 +1423,7 @@ export default function RoostCatalogApp() {
        
             <form className="modal-form" onSubmit={handleConfirmPdfDownload}>
               <div className="field-group">
-                <label htmlFor="buyer-name">Your Name / Hotel Name</label>
+                <label htmlFor="buyer-name">Your Name / Property Name</label>
                 <input
                   id="buyer-name"
                   type="text"
@@ -1416,7 +1450,7 @@ export default function RoostCatalogApp() {
               </div>
 
               <div className="field-group">
-                <label htmlFor="buyer-city">City</label>
+                <label htmlFor="buyer-city">City (Optional)</label>
                 <input
                   id="buyer-city"
                   type="text"
