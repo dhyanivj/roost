@@ -1,5 +1,13 @@
 import { jsPDF } from "jspdf";
-import { calculateTier, formatPdfRs, sanitizePdfText } from "./linenData";
+import {
+  DEFAULT_FORMULA_CONFIG,
+  DEFAULT_SITE_SETTINGS,
+  FormulaConfig,
+  SiteSettings,
+  calculateTier,
+  formatPdfRs,
+  sanitizePdfText,
+} from "./linenData";
 
 export interface PdfQuoteItem {
   categoryName: string;
@@ -27,17 +35,24 @@ export function downloadQuotationPdf(
   items: PdfQuoteItem[],
   modeLabel: string,
   buyer?: PdfBuyerInfo,
-  options?: { colorSummary?: string; hideColorLine?: boolean }
+  options?: {
+    colorSummary?: string;
+    hideColorLine?: boolean;
+    formulaConfig?: FormulaConfig;
+    siteSettings?: SiteSettings;
+  }
 ): string | null {
   if (!items || items.length === 0) return null;
 
+  const cfg = options?.formulaConfig ?? DEFAULT_FORMULA_CONFIG;
+  const brand = options?.siteSettings ?? DEFAULT_SITE_SETTINGS;
   let baseSubtotal = 0;
   items.forEach((item) => {
     baseSubtotal += item.unitRate * item.qty;
   });
 
-  const tier = calculateTier(baseSubtotal);
-  const gst = tier.adjustedSubtotal * 0.05;
+  const tier = calculateTier(baseSubtotal, cfg);
+  const gst = tier.adjustedSubtotal * (cfg.gstPct / 100);
   const grandTotal = tier.adjustedSubtotal + gst;
   const stamp = buildQuoteStamp();
   const ref = `ROOST-QT-${stamp}`;
@@ -59,21 +74,23 @@ export function downloadQuotationPdf(
   doc.setTextColor(0, 0, 0);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(20);
-  doc.text("ROOST", margin, y);
+  doc.text(sanitizePdfText(brand.pdfBrandName || "ROOST"), margin, y);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
   doc.setTextColor(80, 80, 80);
-  doc.text("HOTEL LUXURY BY HOUSE OF OWLET", margin, y + 14);
+  doc.text(sanitizePdfText(brand.pdfCompanyTagline || "HOTEL LUXURY BY HOUSE OF OWLET"), margin, y + 14);
   doc.setFontSize(8);
   doc.setTextColor(110, 110, 110);
-  doc.text(
+  const subParts = [
     options?.hideColorLine || options?.colorSummary
       ? "100% Cotton Hospitality Linen"
       : "Pure White 100% Cotton Hospitality Linen",
-    margin,
-    y + 25
-  );
+  ];
+  if (brand.pdfGstin && brand.pdfGstin.trim()) {
+    subParts.push(`GSTIN: ${brand.pdfGstin.trim()}`);
+  }
+  doc.text(sanitizePdfText(subParts.join("  |  ")), margin, y + 25);
 
   doc.setTextColor(0, 0, 0);
   doc.setFont("helvetica", "bold");
@@ -259,7 +276,7 @@ export function downloadQuotationPdf(
   doc.text(adjStr, rx, ty, { align: "right" });
 
   ty += 16;
-  doc.text("GST (+5%)", lx, ty);
+  doc.text(`GST (+${cfg.gstPct}%)`, lx, ty);
   doc.text(formatPdfRs(gst), rx, ty, { align: "right" });
 
   ty += 10;
@@ -270,7 +287,7 @@ export function downloadQuotationPdf(
   doc.setTextColor(0, 0, 0);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
-  doc.text("Grand Total (incl. 5% GST)", lx, ty);
+  doc.text(`Grand Total (incl. ${cfg.gstPct}% GST)`, lx, ty);
   doc.text(formatPdfRs(grandTotal), rx, ty, { align: "right" });
 
   ty += 14;
@@ -286,8 +303,9 @@ export function downloadQuotationPdf(
   doc.line(margin, footerY, pageW - margin, footerY);
   doc.setFontSize(8);
   doc.setTextColor(90, 90, 90);
+  const extraNote = brand.pdfFooterNote && brand.pdfFooterNote.trim() ? ` ${brand.pdfFooterNote.trim()}` : "";
   const termsSummary = doc.splitTextToSize(
-    "Terms Summary: MOV Rs. 50,000/- | Additional 3% Off >= Rs. 1,00,000/- | Additional 5% Off >= Rs. 3,00,000/- (shipping on customer). Sampling or orders below Rs. 50,000/- carry a 15% premium with shipping borne by Roost. All quoted rates exclude 5% GST until added above.",
+    `Terms Summary: MOV ${formatPdfRs(cfg.movThreshold)}/- | Additional ${cfg.bulkTier1Pct}% Off >= ${formatPdfRs(cfg.bulkTier1Min)}/- | Additional ${cfg.bulkTier2Pct}% Off >= ${formatPdfRs(cfg.bulkTier2Min)}/- (shipping on customer). Sampling or orders below ${formatPdfRs(cfg.movThreshold)}/- carry a ${cfg.samplingPremiumPct}% premium with shipping borne by Roost. All quoted rates exclude ${cfg.gstPct}% GST until added above.${sanitizePdfText(extraNote)}`,
     contentW
   );
   doc.text(termsSummary, margin, footerY + 14);

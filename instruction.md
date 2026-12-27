@@ -226,3 +226,20 @@ All products share **Color: Pure White** and heavy-duty stitching using **100% c
 - **2026-12-27 (Cohesive Botanical Forest + Terracotta Full-Bleed Redesign):**
   - Replaced the previous clashing rainbow pastel cards & floating pill header in `src/app/home-redesign.css` and `src/components/RoostCatalogApp.tsx` with a cohesive full-bleed alternating band design harmonized with `logo.png`: **Deep Forest (`#0c3b2b`)**, **Sage Mint (`#eaf4ee`)**, **Terracotta Coral (`#e06338`)**, **Linen Sand (`#f6efe6`)**, and **Mist Blue (`#edf3f7`)**.
   - Fixed header logo breathing room (`height: 54px` on full-width sticky header), fixed hero collage image aspect ratios (`16/9` + `16/10` pair), fixed selector bugs targeting real `.cost-box` (dark forest card) and `#add-quote-btn` (terracotta pill), upgraded **Thread Count** & **Style** to tactile clickable pill chips, and overrode legacy `globals.css` mobile `display: contents` / `order` rules so responsive stacking stays clean.
+- **2026-12-27 (Phase 1 — Pricing & Formula Engine):**
+  - Added `FormulaConfig`, `RoundingMode`, `DEFAULT_FORMULA_CONFIG`, and `applyRounding` to `src/lib/linenData.ts`; updated `calculateProductRate`, `computeCatalogUnitRate`, `getMinCatalogPrice`, and `calculateTier` to use live `FormulaConfig`.
+  - Added Firestore `config/formulaConfig` sync (`subscribeToFormulaConfig`, `saveFormulaConfig`) in `src/lib/ratesService.ts`, protected API route `/api/admin/formula`, and validation rules in `firestore.rules`.
+  - Added **Formula Engine** tab (`src/components/AdminFormulaPanel.tsx`) in `/admin` with editable stitching/packaging costs, overhead %, margin divisor, GST %, rounding mode, wholesale/sampling slabs, reset-to-defaults, and live step-by-step Formula Simulator.
+  - Wired live `formulaConfig` into `/`, `/admin` (`Fabric Rates & History` preview + `Quotation Price`), and `src/lib/pdfExport.ts`.
+- **2026-12-27 (Phase 2 — Product & Image Manager):**
+  - Exported Firebase Storage (`storage = getStorage(app)`) in `src/lib/firebase.ts`.
+  - Added `DynamicProduct`, `getDefaultDynamicCatalog`, `computeDynamicUnitRate`, and `getMinDynamicPrice` in `src/lib/linenData.ts`.
+  - Created `src/lib/catalogService.ts` (`subscribeToCatalogProducts`, `saveCatalogProducts`, `uploadProductImage` with client-side JPEG compression via `<canvas>`) and protected route `POST /api/admin/catalog`.
+  - Added **Products & Images** tab (`src/components/AdminCatalogPanel.tsx`) in `/admin` with full product CRUD, show/hide toggle, reorder arrows, Firebase Storage image upload + URL fallback, and variant/size editors.
+  - Wired live `catalogProducts` into `src/components/RoostCatalogApp.tsx` (hero collage, tabs, configurator, URL share & localStorage bag restoration).
+  - Updated `firestore.rules` for `config/catalogProducts`.
+- **2026-12-27 (Phase 3 — Site Content, Branding & PDF Settings):**
+  - Added `SiteSettings`, `SiteTermItem`, and `DEFAULT_SITE_SETTINGS` in `src/lib/linenData.ts`.
+  - Created `src/lib/siteSettingsService.ts` (`config/siteSettings`), protected API route `POST /api/admin/settings`, and updated `firestore.rules`.
+  - Added **Site & PDF** tab (`src/components/AdminSettingsPanel.tsx`) in `/admin` to edit hero headline/subtitle, editorial banner copy, WhatsApp number, PDF brand/tagline/GSTIN/footer note, and English Terms & Conditions clauses live.
+  - Wired live `siteSettings` into `RoostCatalogApp.tsx`, `AdminQuotationPanel.tsx`, and `src/lib/pdfExport.ts`.

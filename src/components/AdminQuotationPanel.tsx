@@ -6,11 +6,12 @@ import {
   FABRIC_KEYS,
   FabricKey,
   FabricRatesMap,
+  FormulaConfig,
   MTR_REQUIREMENT,
   ProductCalcKey,
   SHADE_KEYS,
   ShadeKey,
-  WHATSAPP_NUMBER,
+  SiteSettings,
   calculateProductRate,
   calculateTier,
   formatINR,
@@ -23,6 +24,8 @@ import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 interface AdminQuotationPanelProps {
   savedRates: FabricRatesMap;
   transportPerMeter: number;
+  formulaConfig: FormulaConfig;
+  siteSettings: SiteSettings;
   onToast: (msg: string) => void;
 }
 
@@ -103,6 +106,8 @@ function splitFabricSpec(fabricKey: FabricKey): { threadLabel: string; styleLabe
 export default function AdminQuotationPanel({
   savedRates,
   transportPerMeter,
+  formulaConfig,
+  siteSettings,
   onToast,
 }: AdminQuotationPanelProps) {
   const [selectedProduct, setSelectedProduct] = useState<ProductCalcKey>("ONLY BEDSHEET");
@@ -125,7 +130,8 @@ export default function AdminQuotationPanel({
         line.shade,
         line.sizeKey,
         savedRates,
-        transportPerMeter
+        transportPerMeter,
+        formulaConfig
       );
       const unitRate = calc?.glr ?? 0;
       return {
@@ -134,29 +140,29 @@ export default function AdminQuotationPanel({
         lineBase: unitRate * line.qty,
       };
     });
-  }, [lines, savedRates, transportPerMeter]);
+  }, [lines, savedRates, transportPerMeter, formulaConfig]);
 
   const totals = useMemo(() => {
     const baseSubtotal = resolvedLines.reduce((sum, l) => sum + l.lineBase, 0);
-    const tier = calculateTier(baseSubtotal);
-    const gst = tier.adjustedSubtotal * 0.05;
+    const tier = calculateTier(baseSubtotal, formulaConfig);
+    const gst = tier.adjustedSubtotal * (formulaConfig.gstPct / 100);
     const grandTotal = tier.adjustedSubtotal + gst;
 
     let progressPct = 100;
-    let hintText = "Maximum 5% bulk discount unlocked";
-    if (baseSubtotal < 50000) {
-      progressPct = Math.round((baseSubtotal / 50000) * 100);
-      hintText = `Add ${formatINR(50000 - baseSubtotal)} more for Wholesale MOV (saves 15% premium)`;
-    } else if (baseSubtotal < 100000) {
-      progressPct = Math.round((baseSubtotal / 100000) * 100);
-      hintText = `Add ${formatINR(100000 - baseSubtotal)} more for 3% Bulk Discount`;
-    } else if (baseSubtotal < 300000) {
-      progressPct = Math.round((baseSubtotal / 300000) * 100);
-      hintText = `Add ${formatINR(300000 - baseSubtotal)} more for 5% Bulk Discount`;
+    let hintText = `Maximum ${formulaConfig.bulkTier2Pct}% bulk discount unlocked`;
+    if (baseSubtotal < formulaConfig.movThreshold) {
+      progressPct = Math.round((baseSubtotal / Math.max(1, formulaConfig.movThreshold)) * 100);
+      hintText = `Add ${formatINR(formulaConfig.movThreshold - baseSubtotal)} more for Wholesale MOV (saves ${formulaConfig.samplingPremiumPct}% premium)`;
+    } else if (baseSubtotal < formulaConfig.bulkTier1Min) {
+      progressPct = Math.round((baseSubtotal / Math.max(1, formulaConfig.bulkTier1Min)) * 100);
+      hintText = `Add ${formatINR(formulaConfig.bulkTier1Min - baseSubtotal)} more for ${formulaConfig.bulkTier1Pct}% Bulk Discount`;
+    } else if (baseSubtotal < formulaConfig.bulkTier2Min) {
+      progressPct = Math.round((baseSubtotal / Math.max(1, formulaConfig.bulkTier2Min)) * 100);
+      hintText = `Add ${formatINR(formulaConfig.bulkTier2Min - baseSubtotal)} more for ${formulaConfig.bulkTier2Pct}% Bulk Discount`;
     }
 
     return { baseSubtotal, tier, gst, grandTotal, progressPct, hintText };
-  }, [resolvedLines]);
+  }, [resolvedLines, formulaConfig]);
 
   function openColorPrompt(fabricKey: FabricKey, sizeOpt: ProductSizeOption) {
     setActiveCellKey(`${fabricKey}__${sizeOpt.key}`);
@@ -233,7 +239,7 @@ export default function AdminQuotationPanel({
             city: buyerCity.trim() || "—",
           }
         : undefined,
-      { hideColorLine: true }
+      { hideColorLine: true, formulaConfig, siteSettings }
     );
     if (ref) {
       onToast(`Downloaded PDF (${ref})`);
@@ -260,7 +266,7 @@ export default function AdminQuotationPanel({
       totals.tier.adjustment !== 0
         ? `${totals.tier.adjLabel}: ${totals.tier.adjustment > 0 ? "+" : "-"}${formatINR(Math.abs(totals.tier.adjustment))}`
         : null,
-      `GST (5%): ${formatINR(totals.gst)}`,
+      `GST (${formulaConfig.gstPct}%): ${formatINR(totals.gst)}`,
       `*Grand Estimated Total: ${formatINR(totals.grandTotal)}*`,
       `(${totals.tier.shipping})`,
     ]
@@ -269,7 +275,7 @@ export default function AdminQuotationPanel({
 
     const digits = buyerPhone.replace(/\D/g, "");
     const targetNumber =
-      digits.length === 10 ? `91${digits}` : digits.length >= 11 ? digits : WHATSAPP_NUMBER;
+      digits.length === 10 ? `91${digits}` : digits.length >= 11 ? digits : siteSettings.whatsappNumber;
     window.open(`https://wa.me/${targetNumber}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
   }
 
@@ -395,7 +401,8 @@ export default function AdminQuotationPanel({
                         selectedShade,
                         sizeOpt.key,
                         savedRates,
-                        transportPerMeter
+                        transportPerMeter,
+                        formulaConfig
                       );
                       if (!calc) {
                         return (
@@ -637,7 +644,7 @@ export default function AdminQuotationPanel({
                   </div>
                 )}
                 <div className="cost-line">
-                  <span>GST (+5%)</span>
+                  <span>GST (+{formulaConfig.gstPct}%)</span>
                   <span className="mono">{formatINR(totals.gst)}</span>
                 </div>
                 <div className="cost-line grand">

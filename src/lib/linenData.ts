@@ -72,15 +72,57 @@ export const MTR_REQUIREMENT: Record<string, number> = {
   'DUVET COVER (90" 108") SUPER QUEEN': 4.91,
 };
 
+export type RoundingMode = "ceil" | "round1" | "round5";
+
+export interface FormulaConfig {
+  stitchingPackaging: Record<ProductCalcKey, { stitching: number; packaging: number }>;
+  overheadPct: number;
+  marginDivisor: number;
+  gstPct: number;
+  roundingMode: RoundingMode;
+  movThreshold: number;
+  samplingPremiumPct: number;
+  bulkTier1Min: number;
+  bulkTier1Pct: number;
+  bulkTier2Min: number;
+  bulkTier2Pct: number;
+}
+
+export const DEFAULT_FORMULA_CONFIG: FormulaConfig = {
+  stitchingPackaging: {
+    "ONLY BEDSHEET": { stitching: 18, packaging: 3 },
+    "SINGLE PILLOW COVER": { stitching: 18, packaging: 1 },
+    "DUVET COVER": { stitching: 105.5, packaging: 6 },
+  },
+  overheadPct: 7.5,
+  marginDivisor: 0.95,
+  gstPct: 5,
+  roundingMode: "ceil",
+  movThreshold: 50000,
+  samplingPremiumPct: 15,
+  bulkTier1Min: 100000,
+  bulkTier1Pct: 3,
+  bulkTier2Min: 300000,
+  bulkTier2Pct: 5,
+};
+
+export function applyRounding(value: number, mode: RoundingMode = "ceil"): number {
+  if (mode === "round1") return Math.round(value);
+  if (mode === "round5") return Math.ceil(value / 5) * 5;
+  return Math.ceil(value);
+}
+
 export function calculateProductRate(
   product: ProductCalcKey,
   threadCount: FabricKey,
   shade: ShadeKey,
   size: string,
   ratesMap: FabricRatesMap = DEFAULT_FABRIC_RATES,
-  transportPerMeter: number = DEFAULT_TRANSPORT_PER_METER
+  transportPerMeter: number = DEFAULT_TRANSPORT_PER_METER,
+  formulaConfig: FormulaConfig = DEFAULT_FORMULA_CONFIG
 ) {
-  const { stitching, packaging } = PRODUCT_CONFIG[product];
+  const { stitching, packaging } =
+    formulaConfig.stitchingPackaging?.[product] ?? PRODUCT_CONFIG[product];
   const mtr = MTR_REQUIREMENT[size];
   const baseRatePerMtr = ratesMap[threadCount]?.[shade];
 
@@ -91,8 +133,10 @@ export function calculateProductRate(
   const ratePerMtr = baseRatePerMtr + transportPerMeter;
   const fabric = mtr * ratePerMtr;
   const baseCost = fabric + stitching + packaging;
-  const overhead = baseCost * 1.075; // +7.5%
-  const glr = Math.ceil(overhead / 0.95); // ROUNDUP(overhead / 0.95)
+  const overheadMultiplier = 1 + formulaConfig.overheadPct / 100;
+  const overhead = baseCost * overheadMultiplier;
+  const divisor = formulaConfig.marginDivisor > 0 ? formulaConfig.marginDivisor : 0.95;
+  const glr = applyRounding(overhead / divisor, formulaConfig.roundingMode);
 
   return {
     mtrRequirement: mtr,
@@ -102,6 +146,7 @@ export function calculateProductRate(
     fabric: Number(fabric.toFixed(2)),
     stitching,
     packaging,
+    baseCost: Number(baseCost.toFixed(2)),
     overhead: Number(overhead.toFixed(5)),
     glr,
   };
@@ -310,6 +355,58 @@ export const CATALOG: Record<CategoryKey, CatalogItem> = {
   },
 };
 
+export interface DynamicProduct extends CatalogItem {
+  id: string;
+  visible: boolean;
+  sortOrder: number;
+}
+
+export function getDefaultDynamicCatalog(): DynamicProduct[] {
+  return CATEGORY_ORDER.map((key, idx) => {
+    const item = CATALOG[key];
+    return {
+      ...JSON.parse(JSON.stringify(item)) as CatalogItem,
+      id: key,
+      visible: true,
+      sortOrder: idx,
+    };
+  });
+}
+
+export function computeDynamicUnitRate(
+  product: DynamicProduct,
+  threadObj: ThreadOption,
+  styleObj: StyleOption,
+  sizeObj: SizeOption,
+  ratesMap: FabricRatesMap = DEFAULT_FABRIC_RATES,
+  transportPerMeter: number = DEFAULT_TRANSPORT_PER_METER,
+  formulaConfig: FormulaConfig = DEFAULT_FORMULA_CONFIG
+): number {
+  return computeCatalogUnitRate(product, threadObj, styleObj, sizeObj, ratesMap, transportPerMeter, formulaConfig);
+}
+
+export function getMinDynamicPrice(
+  product: DynamicProduct,
+  ratesMap: FabricRatesMap,
+  transportPerMeter: number = DEFAULT_TRANSPORT_PER_METER,
+  formulaConfig: FormulaConfig = DEFAULT_FORMULA_CONFIG
+): number {
+  let minPrice = Infinity;
+  product.threads.forEach((t) => {
+    product.styles.forEach((s) => {
+      if (product.calcProduct && t.code && s.code) {
+        const key = `${t.code} ${s.code}` as FabricKey;
+        if (ratesMap[key]?.[product.shade || "WHITE"] == null) return;
+      }
+      product.sizes.forEach((sz) => {
+        const price = computeCatalogUnitRate(product, t, s, sz, ratesMap, transportPerMeter, formulaConfig);
+        if (price > 0 && price < minPrice) minPrice = price;
+      });
+    });
+  });
+  return Number.isFinite(minPrice) ? minPrice : 0;
+}
+
 export const CATEGORY_ORDER: CategoryKey[] = [
   "bedsheet",
   "pillow-cover",
@@ -324,7 +421,8 @@ export function computeCatalogUnitRate(
   styleObj: StyleOption,
   sizeObj: SizeOption,
   ratesMap: FabricRatesMap = DEFAULT_FABRIC_RATES,
-  transportPerMeter: number = DEFAULT_TRANSPORT_PER_METER
+  transportPerMeter: number = DEFAULT_TRANSPORT_PER_METER,
+  formulaConfig: FormulaConfig = DEFAULT_FORMULA_CONFIG
 ): number {
   if (cat.calcProduct && threadObj.code && styleObj.code && sizeObj.mtrKey) {
     const fabricKey = `${threadObj.code} ${styleObj.code}` as FabricKey;
@@ -334,7 +432,8 @@ export function computeCatalogUnitRate(
       cat.shade || "WHITE",
       sizeObj.mtrKey,
       ratesMap,
-      transportPerMeter
+      transportPerMeter,
+      formulaConfig
     );
     return res ? res.glr : 0;
   }
@@ -344,7 +443,8 @@ export function computeCatalogUnitRate(
 export function getMinCatalogPrice(
   catKey: CategoryKey,
   ratesMap: FabricRatesMap,
-  transportPerMeter: number = DEFAULT_TRANSPORT_PER_METER
+  transportPerMeter: number = DEFAULT_TRANSPORT_PER_METER,
+  formulaConfig: FormulaConfig = DEFAULT_FORMULA_CONFIG
 ): number {
   const cat = CATALOG[catKey];
   let minPrice = Infinity;
@@ -355,7 +455,7 @@ export function getMinCatalogPrice(
         if (ratesMap[key]?.[cat.shade || "WHITE"] == null) return;
       }
       cat.sizes.forEach((sz) => {
-        const price = computeCatalogUnitRate(cat, t, s, sz, ratesMap, transportPerMeter);
+        const price = computeCatalogUnitRate(cat, t, s, sz, ratesMap, transportPerMeter, formulaConfig);
         if (price > 0 && price < minPrice) minPrice = price;
       });
     });
@@ -372,35 +472,38 @@ export interface TierResult {
   shipping: string;
 }
 
-export function calculateTier(baseSubtotal: number): TierResult {
-  if (baseSubtotal < 50000) {
-    const adjustment = baseSubtotal * 0.15;
+export function calculateTier(
+  baseSubtotal: number,
+  formulaConfig: FormulaConfig = DEFAULT_FORMULA_CONFIG
+): TierResult {
+  if (baseSubtotal < formulaConfig.movThreshold) {
+    const adjustment = baseSubtotal * (formulaConfig.samplingPremiumPct / 100);
     return {
       badge: "Sample Order · Free Shipping",
       badgeOutline: true,
-      adjLabel: "Sampling Premium (+15%)",
+      adjLabel: `Sampling Premium (+${formulaConfig.samplingPremiumPct}%)`,
       adjustment,
       adjustedSubtotal: baseSubtotal + adjustment,
       shipping: "Shipping will be on us (Free)",
     };
   }
-  if (baseSubtotal >= 300000) {
-    const adjustment = -(baseSubtotal * 0.05);
+  if (baseSubtotal >= formulaConfig.bulkTier2Min) {
+    const adjustment = -(baseSubtotal * (formulaConfig.bulkTier2Pct / 100));
     return {
-      badge: "Bulk Tier · 5% Off",
+      badge: `Bulk Tier · ${formulaConfig.bulkTier2Pct}% Off`,
       badgeOutline: false,
-      adjLabel: "Bulk Discount (-5%)",
+      adjLabel: `Bulk Discount (-${formulaConfig.bulkTier2Pct}%)`,
       adjustment,
       adjustedSubtotal: baseSubtotal + adjustment,
       shipping: "Shipping will be on customer",
     };
   }
-  if (baseSubtotal >= 100000) {
-    const adjustment = -(baseSubtotal * 0.03);
+  if (baseSubtotal >= formulaConfig.bulkTier1Min) {
+    const adjustment = -(baseSubtotal * (formulaConfig.bulkTier1Pct / 100));
     return {
-      badge: "Bulk Tier · 3% Off",
+      badge: `Bulk Tier · ${formulaConfig.bulkTier1Pct}% Off`,
       badgeOutline: false,
-      adjLabel: "Bulk Discount (-3%)",
+      adjLabel: `Bulk Discount (-${formulaConfig.bulkTier1Pct}%)`,
       adjustment,
       adjustedSubtotal: baseSubtotal + adjustment,
       shipping: "Shipping will be on customer",
@@ -624,4 +727,39 @@ export const TERMS_TRANSLATIONS: Record<LocaleKey, { title: string; items: TermI
       },
     ],
   },
+};
+
+export interface SiteTermItem {
+  label: string;
+  text: string;
+}
+
+export interface SiteSettings {
+  heroHeadlinePrefix: string;
+  heroHeadlineAccent: string;
+  heroSubtitle: string;
+  whatsappNumber: string;
+  editorialTitle: string;
+  editorialSubtitle: string;
+  pdfBrandName: string;
+  pdfCompanyTagline: string;
+  pdfGstin: string;
+  pdfFooterNote: string;
+  englishTerms: SiteTermItem[];
+}
+
+export const DEFAULT_SITE_SETTINGS: SiteSettings = {
+  heroHeadlinePrefix: "Luxury hotel linen,",
+  heroHeadlineAccent: "quoted in seconds.",
+  heroSubtitle:
+    "Configure pure white or custom-dyed 100% cotton bedsheets, pillow covers, duvets & pillows. Instant wholesale slabs, branded PDF quotes & direct WhatsApp ordering.",
+  whatsappNumber: WHATSAPP_NUMBER,
+  editorialTitle: "Pure White Hotel Linen, Built for Commercial Laundering.",
+  editorialSubtitle:
+    'Heavy-duty 4-sided 1" stitched with 100% cotton thread. Configure bedsheets, pillow covers, duvets, and pillows for instant wholesale pricing.',
+  pdfBrandName: "ROOST",
+  pdfCompanyTagline: "HOTEL LUXURY BY HOUSE OF OWLET",
+  pdfGstin: "",
+  pdfFooterNote: "",
+  englishTerms: ENGLISH_TERMS.map((t) => ({ label: t.label, text: t.text })),
 };

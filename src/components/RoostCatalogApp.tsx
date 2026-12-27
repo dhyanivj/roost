@@ -5,23 +5,27 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   CATALOG,
-  CATEGORY_ORDER,
-  CategoryKey,
   DEFAULT_FABRIC_RATES,
+  DEFAULT_FORMULA_CONFIG,
+  DEFAULT_SITE_SETTINGS,
   DEFAULT_TRANSPORT_PER_METER,
-  ENGLISH_TERMS,
+  DynamicProduct,
   FabricKey,
   FabricRatesMap,
+  FormulaConfig,
   LOCALE_OPTIONS,
   LocaleKey,
+  SiteSettings,
   TERMS_TRANSLATIONS,
-  WHATSAPP_NUMBER,
   calculateTier,
-  computeCatalogUnitRate,
+  computeDynamicUnitRate,
   formatINR,
-  getMinCatalogPrice,
+  getDefaultDynamicCatalog,
+  getMinDynamicPrice,
 } from "@/lib/linenData";
-import { saveInquiry, subscribeToFabricRates } from "@/lib/ratesService";
+import { saveInquiry, subscribeToFabricRates, subscribeToFormulaConfig } from "@/lib/ratesService";
+import { subscribeToCatalogProducts } from "@/lib/catalogService";
+import { subscribeToSiteSettings } from "@/lib/siteSettingsService";
 import { PdfQuoteItem, downloadQuotationPdf } from "@/lib/pdfExport";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
@@ -31,7 +35,7 @@ interface PendingPdfRequest {
 }
 
 interface QuoteBagEntry {
-  categoryKey: CategoryKey;
+  categoryKey: string;
   threadIdx: number;
   styleIdx: number;
   sizeIdx: number;
@@ -40,50 +44,53 @@ interface QuoteBagEntry {
 
 const QUOTE_STORAGE_KEY = "roost_quote_bag_v1";
 
-function getTierProgressInfo(baseSubtotal: number) {
-  if (baseSubtotal < 50000) {
-    const pct = Math.min(99, Math.max(4, Math.round((baseSubtotal / 50000) * 100)));
-    const remaining = Math.max(0, 50000 - baseSubtotal);
+function getTierProgressInfo(baseSubtotal: number, cfg: FormulaConfig = DEFAULT_FORMULA_CONFIG) {
+  if (baseSubtotal < cfg.movThreshold) {
+    const pct = Math.min(99, Math.max(4, Math.round((baseSubtotal / Math.max(1, cfg.movThreshold)) * 100)));
+    const remaining = Math.max(0, cfg.movThreshold - baseSubtotal);
     return {
-      text: `Add ${formatINR(remaining)} more for Wholesale Rate (saves 15% Sampling Premium)`,
+      text: `Add ${formatINR(remaining)} more for Wholesale Rate (saves ${cfg.samplingPremiumPct}% Sampling Premium)`,
       pct,
       cls: "",
     };
   }
-  if (baseSubtotal < 100000) {
-    const pct = Math.min(99, Math.max(15, Math.round((baseSubtotal / 100000) * 100)));
-    const remaining = Math.max(0, 100000 - baseSubtotal);
+  if (baseSubtotal < cfg.bulkTier1Min) {
+    const pct = Math.min(99, Math.max(15, Math.round((baseSubtotal / Math.max(1, cfg.bulkTier1Min)) * 100)));
+    const remaining = Math.max(0, cfg.bulkTier1Min - baseSubtotal);
     return {
-      text: `Add ${formatINR(remaining)} more to unlock 3% Bulk Discount`,
+      text: `Add ${formatINR(remaining)} more to unlock ${cfg.bulkTier1Pct}% Bulk Discount`,
       pct,
       cls: "tier-wholesale",
     };
   }
-  if (baseSubtotal < 300000) {
-    const pct = Math.min(99, Math.max(33, Math.round((baseSubtotal / 300000) * 100)));
-    const remaining = Math.max(0, 300000 - baseSubtotal);
+  if (baseSubtotal < cfg.bulkTier2Min) {
+    const pct = Math.min(99, Math.max(33, Math.round((baseSubtotal / Math.max(1, cfg.bulkTier2Min)) * 100)));
+    const remaining = Math.max(0, cfg.bulkTier2Min - baseSubtotal);
     return {
-      text: `Add ${formatINR(remaining)} more to unlock 5% Bulk Discount`,
+      text: `Add ${formatINR(remaining)} more to unlock ${cfg.bulkTier2Pct}% Bulk Discount`,
       pct,
       cls: "tier-bulk",
     };
   }
   return {
-    text: "Maximum 5% Bulk Discount Unlocked!",
+    text: `Maximum ${cfg.bulkTier2Pct}% Bulk Discount Unlocked!`,
     pct: 100,
     cls: "tier-bulk",
   };
 }
 
-function getValidStyleIndices(catKey: CategoryKey, threadIdx: number, ratesMap: FabricRatesMap): number[] {
-  const cat = CATALOG[catKey];
-  const threadObj = cat.threads[threadIdx] || cat.threads[0];
+function getValidStyleIndices(
+  product: DynamicProduct,
+  threadIdx: number,
+  ratesMap: FabricRatesMap
+): number[] {
+  const threadObj = product.threads[threadIdx] || product.threads[0];
   const indices: number[] = [];
 
-  cat.styles.forEach((s, idx) => {
-    if (cat.calcProduct && threadObj.code && s.code) {
+  product.styles.forEach((s, idx) => {
+    if (product.calcProduct && threadObj.code && s.code) {
       const fabricKey = `${threadObj.code} ${s.code}` as FabricKey;
-      if (ratesMap[fabricKey]?.[cat.shade || "WHITE"] == null) {
+      if (ratesMap[fabricKey]?.[product.shade || "WHITE"] == null) {
         return;
       }
     }
@@ -96,16 +103,19 @@ function getValidStyleIndices(catKey: CategoryKey, threadIdx: number, ratesMap: 
 export default function RoostCatalogApp() {
   const searchParams = useSearchParams();
 
-  // Live Firestore fabric rates & transport (starts with defaults so SSR & initial render are instant)
+  // Live Firestore fabric rates, formula & dynamic catalog (starts with defaults so SSR is instant)
   const [fabricRates, setFabricRates] = useState<FabricRatesMap>(DEFAULT_FABRIC_RATES);
   const [transportPerMeter, setTransportPerMeter] = useState<number>(DEFAULT_TRANSPORT_PER_METER);
+  const [formulaConfig, setFormulaConfig] = useState<FormulaConfig>(DEFAULT_FORMULA_CONFIG);
+  const [catalogProducts, setCatalogProducts] = useState<DynamicProduct[]>(() => getDefaultDynamicCatalog());
+  const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
   const [ratesLive, setRatesLive] = useState(false);
 
   // Bilingual terms state
   const [locale, setLocale] = useState<LocaleKey>("hi");
 
   // Configurator state
-  const [activeCategory, setActiveCategory] = useState<CategoryKey>("bedsheet");
+  const [activeCategory, setActiveCategory] = useState<string>("bedsheet");
   const [threadIdx, setThreadIdx] = useState<number>(0);
   const [styleIdx, setStyleIdx] = useState<number>(0);
   const [sizeIdx, setSizeIdx] = useState<number>(0);
@@ -135,7 +145,7 @@ export default function RoostCatalogApp() {
   const prevImageRef = useRef<string>("");
   const quoteSectionRef = useRef<HTMLElement | null>(null);
   const termsSidebarRef = useRef<HTMLElement | null>(null);
-  const tabRefs = useRef<Partial<Record<CategoryKey, HTMLButtonElement | null>>>({});
+  const tabRefs = useRef<Partial<Record<string, HTMLButtonElement | null>>>({});
 
   function showToast(message: string) {
     setToast(message);
@@ -184,8 +194,8 @@ export default function RoostCatalogApp() {
         lineBase,
       };
     });
-    const quoteTier = calculateTier(baseSubtotal);
-    const quoteTotal = quoteTier.adjustedSubtotal * 1.05;
+    const quoteTier = calculateTier(baseSubtotal, formulaConfig);
+    const quoteTotal = quoteTier.adjustedSubtotal * (1 + formulaConfig.gstPct / 100);
 
     const minDelay = new Promise((resolve) => setTimeout(resolve, 650));
 
@@ -215,11 +225,16 @@ export default function RoostCatalogApp() {
         minDelay,
       ]);
     } finally {
-      const filename = downloadQuotationPdf(pendingPdf.items, pendingPdf.modeLabel, {
-        customerName: cleanName,
-        phone: cleanPhone,
-        city: cleanCity,
-      });
+      const filename = downloadQuotationPdf(
+        pendingPdf.items,
+        pendingPdf.modeLabel,
+        {
+          customerName: cleanName,
+          phone: cleanPhone,
+          city: cleanCity,
+        },
+        { formulaConfig, siteSettings }
+      );
       setPdfDownloadPhase("done");
       if (filename) showToast(`Downloaded ${filename}`);
       setTimeout(() => {
@@ -229,9 +244,9 @@ export default function RoostCatalogApp() {
     }
   }
 
-  // Subscribe to real-time fabric rates from Firebase Firestore
+  // Subscribe to real-time fabric rates & formula config from Firebase Firestore
   useEffect(() => {
-    const unsub = subscribeToFabricRates(
+    const unsubRates = subscribeToFabricRates(
       (nextRates, nextTransport) => {
         setFabricRates(nextRates);
         setTransportPerMeter(nextTransport);
@@ -241,7 +256,36 @@ export default function RoostCatalogApp() {
         // Fallback smoothly to DEFAULT_FABRIC_RATES if offline
       }
     );
-    return () => unsub();
+    const unsubFormula = subscribeToFormulaConfig(
+      (nextConfig) => {
+        setFormulaConfig(nextConfig);
+      },
+      () => {
+        // Fallback smoothly to DEFAULT_FORMULA_CONFIG if offline
+      }
+    );
+    const unsubCatalog = subscribeToCatalogProducts(
+      (items) => {
+        setCatalogProducts(items);
+      },
+      () => {
+        // Fallback smoothly to default catalog if offline
+      }
+    );
+    const unsubSettings = subscribeToSiteSettings(
+      (settings) => {
+        setSiteSettings(settings);
+      },
+      () => {
+        // Fallback smoothly to DEFAULT_SITE_SETTINGS if offline
+      }
+    );
+    return () => {
+      unsubRates();
+      unsubFormula();
+      unsubCatalog();
+      unsubSettings();
+    };
   }, []);
 
   // Hydrate Quotation List from ?q= share URL or localStorage
@@ -251,11 +295,10 @@ export default function RoostCatalogApp() {
       const parsed: QuoteBagEntry[] = [];
       sharedParam.split(",").forEach((chunk) => {
         const [c, t, s, z, q] = chunk.split(":");
-        const catKey = c as CategoryKey;
-        const cat = CATALOG[catKey];
+        const cat = catalogProducts.find((p) => p.id === c) || (CATALOG as Record<string, DynamicProduct>)[c];
         if (!cat) return;
         parsed.push({
-          categoryKey: catKey,
+          categoryKey: c,
           threadIdx: Math.min(Math.max(0, Number(t) || 0), cat.threads.length - 1),
           styleIdx: Math.min(Math.max(0, Number(s) || 0), cat.styles.length - 1),
           sizeIdx: Math.min(Math.max(0, Number(z) || 0), cat.sizes.length - 1),
@@ -276,11 +319,13 @@ export default function RoostCatalogApp() {
     try {
       const raw = localStorage.getItem(QUOTE_STORAGE_KEY);
       if (raw) {
-        const saved = JSON.parse(raw) as Array<{ c: CategoryKey; t: number; s: number; z: number; q: number }>;
+        const saved = JSON.parse(raw) as Array<{ c: string; t: number; s: number; z: number; q: number }>;
         if (Array.isArray(saved)) {
           const restored: QuoteBagEntry[] = [];
           saved.forEach((entry) => {
-            const cat = CATALOG[entry.c];
+            const cat =
+              catalogProducts.find((p) => p.id === entry.c) ||
+              (CATALOG as Record<string, DynamicProduct>)[entry.c];
             if (!cat) return;
             restored.push({
               categoryKey: entry.c,
@@ -316,10 +361,19 @@ export default function RoostCatalogApp() {
     }
   }, [quoteBag, bagHydrated]);
 
-  const cat = CATALOG[activeCategory];
+  const visibleProducts = useMemo(() => {
+    const shown = catalogProducts.filter((p) => p.visible);
+    return shown.length > 0 ? shown : catalogProducts;
+  }, [catalogProducts]);
+
+  const cat = useMemo(
+    () => visibleProducts.find((p) => p.id === activeCategory) || visibleProducts[0],
+    [visibleProducts, activeCategory]
+  );
+
   const validStyleIndices = useMemo(
-    () => getValidStyleIndices(activeCategory, threadIdx, fabricRates),
-    [activeCategory, threadIdx, fabricRates]
+    () => getValidStyleIndices(cat, threadIdx, fabricRates),
+    [cat, threadIdx, fabricRates]
   );
   const safeStyleIdx = validStyleIndices.includes(styleIdx) ? styleIdx : validStyleIndices[0];
   const threadObj = cat.threads[threadIdx] || cat.threads[0];
@@ -336,12 +390,12 @@ export default function RoostCatalogApp() {
     prevImageRef.current = activeImage;
   }, [activeImage]);
 
-  const unitRate = computeCatalogUnitRate(cat, threadObj, styleObj, sizeObj, fabricRates, transportPerMeter);
+  const unitRate = computeDynamicUnitRate(cat, threadObj, styleObj, sizeObj, fabricRates, transportPerMeter, formulaConfig);
   const baseSubtotal = unitRate * qty;
-  const tier = calculateTier(baseSubtotal);
-  const gst = tier.adjustedSubtotal * 0.05;
+  const tier = calculateTier(baseSubtotal, formulaConfig);
+  const gst = tier.adjustedSubtotal * (formulaConfig.gstPct / 100);
   const total = tier.adjustedSubtotal + gst;
-  const singleProgress = getTierProgressInfo(baseSubtotal);
+  const singleProgress = getTierProgressInfo(baseSubtotal, formulaConfig);
 
   useEffect(() => {
     setPriceAnimKey((k) => k + 1);
@@ -364,23 +418,24 @@ export default function RoostCatalogApp() {
       "",
       "Please share availability and dispatch timeline.",
     ].join("\n");
-    return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waMessage)}`;
-  }, [cat.title, threadObj.label, styleObj.label, sizeObj.name, sizeObj.dims, qty, unitRate, tier, total]);
+    return `https://wa.me/${siteSettings.whatsappNumber}?text=${encodeURIComponent(waMessage)}`;
+  }, [siteSettings.whatsappNumber, cat.title, threadObj.label, styleObj.label, sizeObj.name, sizeObj.dims, qty, unitRate, tier, total]);
 
-  function handleSelectCategory(catKey: CategoryKey) {
-    setActiveCategory(catKey);
+  function handleSelectCategory(catKey: string) {
+    const targetProd = visibleProducts.find((p) => p.id === catKey) || visibleProducts[0];
+    setActiveCategory(targetProd.id);
     setThreadIdx(0);
     setStyleIdx(0);
     setSizeIdx(0);
-    const nextQty = CATALOG[catKey].defaultQty;
+    const nextQty = targetProd.defaultQty || 1;
     setQty(nextQty);
     setQtyRaw(String(nextQty));
-    tabRefs.current[catKey]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    tabRefs.current[targetProd.id]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
   }
 
   function handleThreadChange(nextIdx: number) {
     setThreadIdx(nextIdx);
-    const nextValid = getValidStyleIndices(activeCategory, nextIdx, fabricRates);
+    const nextValid = getValidStyleIndices(cat, nextIdx, fabricRates);
     if (!nextValid.includes(styleIdx)) {
       setStyleIdx(nextValid[0]);
     }
@@ -428,11 +483,14 @@ export default function RoostCatalogApp() {
   const resolvedBag = useMemo(() => {
     let combinedBase = 0;
     const rows = quoteBag.map((entry) => {
-      const c = CATALOG[entry.categoryKey];
+      const c =
+        catalogProducts.find((p) => p.id === entry.categoryKey) ||
+        (CATALOG as Record<string, DynamicProduct>)[entry.categoryKey] ||
+        visibleProducts[0];
       const t = c.threads[entry.threadIdx] || c.threads[0];
       const s = c.styles[entry.styleIdx] || c.styles[0];
       const z = c.sizes[entry.sizeIdx] || c.sizes[0];
-      const rate = computeCatalogUnitRate(c, t, s, z, fabricRates, transportPerMeter);
+      const rate = computeDynamicUnitRate(c, t, s, z, fabricRates, transportPerMeter, formulaConfig);
       const lineBase = rate * entry.qty;
       combinedBase += lineBase;
       return {
@@ -447,10 +505,10 @@ export default function RoostCatalogApp() {
       };
     });
 
-    const bagTier = calculateTier(combinedBase);
-    const bagGst = bagTier.adjustedSubtotal * 0.05;
+    const bagTier = calculateTier(combinedBase, formulaConfig);
+    const bagGst = bagTier.adjustedSubtotal * (formulaConfig.gstPct / 100);
     const bagTotal = bagTier.adjustedSubtotal + bagGst;
-    const bagProgress = getTierProgressInfo(combinedBase);
+    const bagProgress = getTierProgressInfo(combinedBase, formulaConfig);
 
     const lines = rows.map(
       (item, i) =>
@@ -475,7 +533,7 @@ export default function RoostCatalogApp() {
       bagGst,
       bagTotal,
       bagProgress,
-      bagWaHref: `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(bagMsg)}`,
+      bagWaHref: `https://wa.me/${siteSettings.whatsappNumber}?text=${encodeURIComponent(bagMsg)}`,
     };
   }, [quoteBag, fabricRates, transportPerMeter]);
 
@@ -606,13 +664,10 @@ export default function RoostCatalogApp() {
                     Direct Mill-to-Hotel{ratesLive ? " · Live Rates" : " · Wholesale"}
                   </span>
                   <h1 className="home-hero-title">
-                    Luxury hotel linen,{" "}
-                    <span className="home-hero-accent">quoted in seconds.</span>
+                    {siteSettings.heroHeadlinePrefix}{" "}
+                    <span className="home-hero-accent">{siteSettings.heroHeadlineAccent}</span>
                   </h1>
-                  <p className="home-hero-desc">
-                    Configure pure white or custom-dyed 100% cotton bedsheets, pillow covers, duvets &amp; pillows.
-                    Instant wholesale slabs, branded PDF quotes &amp; direct WhatsApp ordering.
-                  </p>
+                  <p className="home-hero-desc">{siteSettings.heroSubtitle}</p>
                   <div className="home-hero-ctas">
                     <button
                       type="button"
@@ -627,7 +682,7 @@ export default function RoostCatalogApp() {
                       <span aria-hidden="true">&rarr;</span>
                     </button>
                     <a
-                      href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+                      href={`https://wa.me/${siteSettings.whatsappNumber}?text=${encodeURIComponent(
                         "Hello Roost Team, I would like wholesale pricing and shade card details for hotel linen."
                       )}`}
                       target="_blank"
@@ -646,67 +701,74 @@ export default function RoostCatalogApp() {
                 </div>
 
                 {/* Fixed-Ratio Editorial Photo Collage */}
-                <div className="home-hero-collage" aria-label="Quick Product Shortcuts">
-                  <button
-                    type="button"
-                    className="collage-card collage-main"
-                    onClick={() => {
-                      handleSelectCategory("bedsheet");
-                      document
-                        .getElementById("configurator-section")
-                        ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                    }}
-                  >
-                    <img src={CATALOG.bedsheet.image} alt="Roost hotel cotton bedsheet" />
-                    <span className="collage-badge-top">Best Seller</span>
-                    <div className="collage-chip">
-                      <strong>Hotel Cotton Bedsheets</strong>
-                      <span className="collage-price-pill">
-                        From {formatINR(getMinCatalogPrice("bedsheet", fabricRates, transportPerMeter))}
-                      </span>
+                {(() => {
+                  const heroMain = visibleProducts[0] || cat;
+                  const heroMini1 = visibleProducts[1] || heroMain;
+                  const heroMini2 = visibleProducts[3] || visibleProducts[2] || heroMain;
+                  return (
+                    <div className="home-hero-collage" aria-label="Quick Product Shortcuts">
+                      <button
+                        type="button"
+                        className="collage-card collage-main"
+                        onClick={() => {
+                          handleSelectCategory(heroMain.id);
+                          document
+                            .getElementById("configurator-section")
+                            ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        }}
+                      >
+                        <img src={heroMain.image} alt={heroMain.imageAlt} />
+                        <span className="collage-badge-top">Best Seller</span>
+                        <div className="collage-chip">
+                          <strong>{heroMain.title}</strong>
+                          <span className="collage-price-pill">
+                            From {formatINR(getMinDynamicPrice(heroMain, fabricRates, transportPerMeter, formulaConfig))}
+                          </span>
+                        </div>
+                      </button>
+
+                      <div className="collage-pair">
+                        <button
+                          type="button"
+                          className="collage-card collage-mini"
+                          onClick={() => {
+                            handleSelectCategory(heroMini1.id);
+                            document
+                              .getElementById("configurator-section")
+                              ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                          }}
+                        >
+                          <img src={heroMini1.image} alt={heroMini1.imageAlt} />
+                          <div className="collage-chip">
+                            <strong>{heroMini1.name}</strong>
+                            <span className="collage-price-pill">
+                              {formatINR(getMinDynamicPrice(heroMini1, fabricRates, transportPerMeter, formulaConfig))}
+                            </span>
+                          </div>
+                        </button>
+
+                        <button
+                          type="button"
+                          className="collage-card collage-mini"
+                          onClick={() => {
+                            handleSelectCategory(heroMini2.id);
+                            document
+                              .getElementById("configurator-section")
+                              ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                          }}
+                        >
+                          <img src={heroMini2.image} alt={heroMini2.imageAlt} />
+                          <div className="collage-chip">
+                            <strong>{heroMini2.name}</strong>
+                            <span className="collage-price-pill">
+                              {formatINR(getMinDynamicPrice(heroMini2, fabricRates, transportPerMeter, formulaConfig))}
+                            </span>
+                          </div>
+                        </button>
+                      </div>
                     </div>
-                  </button>
-
-                  <div className="collage-pair">
-                    <button
-                      type="button"
-                      className="collage-card collage-mini"
-                      onClick={() => {
-                        handleSelectCategory("pillow-cover");
-                        document
-                          .getElementById("configurator-section")
-                          ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                      }}
-                    >
-                      <img src={CATALOG["pillow-cover"].image} alt="Roost hotel pillow cover" />
-                      <div className="collage-chip">
-                        <strong>Pillow Cover</strong>
-                        <span className="collage-price-pill">
-                          {formatINR(getMinCatalogPrice("pillow-cover", fabricRates, transportPerMeter))}
-                        </span>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      className="collage-card collage-mini"
-                      onClick={() => {
-                        handleSelectCategory("duvet-cover");
-                        document
-                          .getElementById("configurator-section")
-                          ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                      }}
-                    >
-                      <img src={CATALOG["duvet-cover"].image} alt="Roost hotel duvet cover" />
-                      <div className="collage-chip">
-                        <strong>Duvet Cover</strong>
-                        <span className="collage-price-pill">
-                          {formatINR(getMinCatalogPrice("duvet-cover", fabricRates, transportPerMeter))}
-                        </span>
-                      </div>
-                    </button>
-                  </div>
-                </div>
+                  );
+                })()}
               </div>
 
               {/* 3-Color Full-Bleed Stat Highlight Band */}
@@ -758,22 +820,21 @@ export default function RoostCatalogApp() {
                 </div>
 
               <div className="category-tabs" role="tablist" aria-label="Hotel Linen Categories">
-                {CATEGORY_ORDER.map((catKey, idx) => {
-                  const item = CATALOG[catKey];
-                  const isActive = activeCategory === catKey;
-                  const minPrice = getMinCatalogPrice(catKey, fabricRates, transportPerMeter);
+                {visibleProducts.map((item) => {
+                  const isActive = cat.id === item.id;
+                  const minPrice = getMinDynamicPrice(item, fabricRates, transportPerMeter, formulaConfig);
                   return (
                     <button
-                      key={catKey}
+                      key={item.id}
                       ref={(el) => {
-                        tabRefs.current[catKey] = el;
+                        tabRefs.current[item.id] = el;
                       }}
                       type="button"
                       className={`cat-tab${isActive ? " active" : ""}`}
                       role="tab"
                       aria-selected={isActive}
-                      data-category={catKey}
-                      onClick={() => handleSelectCategory(catKey)}
+                      data-category={item.id}
+                      onClick={() => handleSelectCategory(item.id)}
                     >
                       <div className="cat-card-thumb">
                         <img src={item.image} alt={`Pure white hotel ${item.name.toLowerCase()}`} />
@@ -798,27 +859,6 @@ export default function RoostCatalogApp() {
                       src={activeImage}
                       alt={activeImageAlt}
                     />
-                  </div>
-
-                  <div className="photo-meta-strip">
-                    <div className="meta-cell">
-                      <span className="meta-k">CATEGORY</span>
-                      <span className="meta-v" id="photo-category-label">
-                        {cat.name}
-                      </span>
-                    </div>
-                    <div className="meta-cell">
-                      <span className="meta-k">DIMENSIONS</span>
-                      <span className="meta-v mono" id="photo-size-label">
-                        {sizeObj.dims}
-                      </span>
-                    </div>
-                    <div className="meta-cell">
-                      <span className="meta-k">FABRIC SPEC</span>
-                      <span className="meta-v mono" id="photo-spec-label">
-                        {shortThread} · {styleObj.label}
-                      </span>
-                    </div>
                   </div>
                 </div>
 
@@ -860,10 +900,12 @@ export default function RoostCatalogApp() {
                               <span style={{ background: "#1e3a5f" }} />
                               <span style={{ background: "#5c3419" }} />
                             </span>
-                            We have <strong>50+ colors</strong> — for more colors, talk to our team.
+                            <span>
+                              We have <strong>50+ colors</strong> — for more colors, talk to our team.
+                            </span>
                           </span>
                           <a
-                            href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+                            href={`https://wa.me/${siteSettings.whatsappNumber}?text=${encodeURIComponent(
                               `Hello Roost Team, I would like to explore your 50+ custom color options for ${cat.title} (${threadObj.label}, ${styleObj.label}, ${sizeObj.name}). Please share the shade card.`
                             )}`}
                             target="_blank"
@@ -1408,7 +1450,7 @@ export default function RoostCatalogApp() {
                     <span className="lang-pill">EN</span>
                   </div>
                   <ol className="terms-list" id="terms-english">
-                    {ENGLISH_TERMS.map((term) => (
+                    {siteSettings.englishTerms.map((term) => (
                       <li key={term.label}>
                         <strong>{term.label}</strong> {term.text}
                       </li>
@@ -1478,12 +1520,9 @@ export default function RoostCatalogApp() {
                 <div className="hero-copy-bar">
                   <div className="hero-title-block">
                     <p className="eyebrow">DIRECT MILL-TO-HOTEL SUPPLY</p>
-                    <h2>Pure White Hotel Linen, Built for Commercial Laundering.</h2>
+                    <h2>{siteSettings.editorialTitle}</h2>
                   </div>
-                  <p className="hero-sub">
-                    Heavy-duty 4-sided 1&Prime; stitched with 100% cotton thread. Configure bedsheets, pillow covers,
-                    duvets, and pillows for instant wholesale pricing.
-                  </p>
+                  <p className="hero-sub">{siteSettings.editorialSubtitle}</p>
                 </div>
               </div>
 

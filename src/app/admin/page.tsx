@@ -4,27 +4,39 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   DEFAULT_FABRIC_RATES,
+  DEFAULT_FORMULA_CONFIG,
+  DEFAULT_SITE_SETTINGS,
   DEFAULT_TRANSPORT_PER_METER,
   DISABLED_SHADES,
+  DynamicProduct,
   FABRIC_KEYS,
   FabricKey,
   FabricRatesMap,
+  FormulaConfig,
   SHADE_KEYS,
   ShadeKey,
+  SiteSettings,
   calculateProductRate,
   formatINR,
   formatShadeLabel,
+  getDefaultDynamicCatalog,
 } from "@/lib/linenData";
+import { subscribeToCatalogProducts } from "@/lib/catalogService";
+import { subscribeToSiteSettings } from "@/lib/siteSettingsService";
 import {
   InquiryEntry,
   LEAD_STATUS_OPTIONS,
   LeadStatus,
   PriceHistoryEntry,
   subscribeToFabricRates,
+  subscribeToFormulaConfig,
   subscribeToInquiries,
   subscribeToPriceHistory,
 } from "@/lib/ratesService";
 import AdminQuotationPanel from "@/components/AdminQuotationPanel";
+import AdminFormulaPanel from "@/components/AdminFormulaPanel";
+import AdminCatalogPanel from "@/components/AdminCatalogPanel";
+import AdminSettingsPanel from "@/components/AdminSettingsPanel";
 
 type DraftRatesGrid = Record<FabricKey, Record<ShadeKey, string>>;
 
@@ -50,6 +62,12 @@ export default function AdminPage() {
 
   const [savedRates, setSavedRates] = useState<FabricRatesMap>(DEFAULT_FABRIC_RATES);
   const [savedTransport, setSavedTransport] = useState<number>(DEFAULT_TRANSPORT_PER_METER);
+  const [savedFormula, setSavedFormula] = useState<FormulaConfig>(DEFAULT_FORMULA_CONFIG);
+  const [formulaUpdatedAt, setFormulaUpdatedAt] = useState<Date | null>(null);
+  const [savedCatalog, setSavedCatalog] = useState<DynamicProduct[]>(() => getDefaultDynamicCatalog());
+  const [catalogUpdatedAt, setCatalogUpdatedAt] = useState<Date | null>(null);
+  const [savedSettings, setSavedSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
+  const [settingsUpdatedAt, setSettingsUpdatedAt] = useState<Date | null>(null);
   const [draftRates, setDraftRates] = useState<DraftRatesGrid>(() => buildDraftFromRates(DEFAULT_FABRIC_RATES));
   const [draftTransport, setDraftTransport] = useState<string>(String(DEFAULT_TRANSPORT_PER_METER));
   const [previewShade, setPreviewShade] = useState<ShadeKey>("WHITE");
@@ -63,7 +81,7 @@ export default function AdminPage() {
   const [historyShadeFilter, setHistoryShadeFilter] = useState<string>("ALL");
 
   const [inquiries, setInquiries] = useState<InquiryEntry[]>([]);
-  const [activeTab, setActiveTab] = useState<"rates" | "quotation" | "inquiries">("rates");
+  const [activeTab, setActiveTab] = useState<"rates" | "quotation" | "formula" | "catalog" | "settings" | "inquiries">("rates");
   const [leadStatusFilter, setLeadStatusFilter] = useState<string>("ALL");
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const [savingLeadId, setSavingLeadId] = useState<string>("");
@@ -112,6 +130,21 @@ export default function AdminPage() {
       setHistory(entries);
     });
 
+    const unsubFormula = subscribeToFormulaConfig((cfg, updatedAt) => {
+      setSavedFormula(cfg);
+      setFormulaUpdatedAt(updatedAt);
+    });
+
+    const unsubCatalog = subscribeToCatalogProducts((items, updatedAt) => {
+      setSavedCatalog(items);
+      setCatalogUpdatedAt(updatedAt);
+    });
+
+    const unsubSettings = subscribeToSiteSettings((settings, updatedAt) => {
+      setSavedSettings(settings);
+      setSettingsUpdatedAt(updatedAt);
+    });
+
     const unsubInquiries = subscribeToInquiries((entries) => {
       setInquiries(entries);
       setNoteDrafts((prev) => {
@@ -128,6 +161,9 @@ export default function AdminPage() {
     return () => {
       unsubRates();
       unsubHistory();
+      unsubFormula();
+      unsubCatalog();
+      unsubSettings();
       unsubInquiries();
     };
   }, [authed]);
@@ -492,6 +528,33 @@ export default function AdminPage() {
               <button
                 type="button"
                 role="tab"
+                aria-selected={activeTab === "formula"}
+                className={`admin-tab${activeTab === "formula" ? " active" : ""}`}
+                onClick={() => setActiveTab("formula")}
+              >
+                Formula Engine
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "catalog"}
+                className={`admin-tab${activeTab === "catalog" ? " active" : ""}`}
+                onClick={() => setActiveTab("catalog")}
+              >
+                Products &amp; Images
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "settings"}
+                className={`admin-tab${activeTab === "settings" ? " active" : ""}`}
+                onClick={() => setActiveTab("settings")}
+              >
+                Site &amp; PDF
+              </button>
+              <button
+                type="button"
+                role="tab"
                 aria-selected={activeTab === "inquiries"}
                 className={`admin-tab${activeTab === "inquiries" ? " active" : ""}`}
                 onClick={() => setActiveTab("inquiries")}
@@ -500,10 +563,32 @@ export default function AdminPage() {
               </button>
             </div>
 
-            {activeTab === "quotation" ? (
+            {activeTab === "settings" ? (
+              <AdminSettingsPanel
+                savedSettings={savedSettings}
+                lastUpdatedAt={settingsUpdatedAt}
+                onToast={showToast}
+              />
+            ) : activeTab === "catalog" ? (
+              <AdminCatalogPanel
+                savedProducts={savedCatalog}
+                lastUpdatedAt={catalogUpdatedAt}
+                onToast={showToast}
+              />
+            ) : activeTab === "formula" ? (
+              <AdminFormulaPanel
+                savedConfig={savedFormula}
+                savedRates={savedRates}
+                transportPerMeter={savedTransport}
+                lastUpdatedAt={formulaUpdatedAt}
+                onToast={showToast}
+              />
+            ) : activeTab === "quotation" ? (
               <AdminQuotationPanel
                 savedRates={savedRates}
                 transportPerMeter={savedTransport}
+                formulaConfig={savedFormula}
+                siteSettings={savedSettings}
                 onToast={showToast}
               />
             ) : activeTab === "inquiries" ? (
@@ -800,7 +885,8 @@ export default function AdminPage() {
                                 previewShade,
                                 'SUPER KING (108" X 108")',
                                 previewMap,
-                                previewTransport
+                                previewTransport,
+                                savedFormula
                               )?.glr ?? null;
 
                             return (

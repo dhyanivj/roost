@@ -12,6 +12,25 @@ service cloud.firestore {
       allow read, write: if true;
     }
 
+    // Live formula, stitching/packaging, GST, and wholesale/sampling slab configuration
+    match /config/formulaConfig {
+      allow read: if true;
+      allow write: if request.resource.data.overheadPct is number
+                    && request.resource.data.marginDivisor is number;
+    }
+
+    // Dynamic catalog products, images, variants & sizes
+    match /config/catalogProducts {
+      allow read: if true;
+      allow write: if request.resource.data.items is list;
+    }
+
+    // Site content, WhatsApp contact, PDF branding & English terms
+    match /config/siteSettings {
+      allow read: if true;
+      allow write: if request.resource.data.whatsappNumber is string;
+    }
+
     // Immutable price change audit log (append-only)
     match /priceHistory/{entryId} {
       allow read: if true;

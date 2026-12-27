@@ -17,10 +17,14 @@ import {
 import { db } from "./firebase";
 import {
   DEFAULT_FABRIC_RATES,
+  DEFAULT_FORMULA_CONFIG,
   DEFAULT_TRANSPORT_PER_METER,
   FABRIC_KEYS,
   FabricKey,
   FabricRatesMap,
+  FormulaConfig,
+  ProductCalcKey,
+  RoundingMode,
   SHADE_KEYS,
   ShadeKey,
 } from "./linenData";
@@ -38,7 +42,106 @@ export interface PriceHistoryEntry {
 
 const FABRIC_RATES_DOC = doc(db, "config", "fabricRates");
 const ADMIN_AUTH_DOC = doc(db, "config", "adminAuth");
+const FORMULA_CONFIG_DOC = doc(db, "config", "formulaConfig");
 const PRICE_HISTORY_COL = collection(db, "priceHistory");
+
+function cloneDefaultFormula(): FormulaConfig {
+  return JSON.parse(JSON.stringify(DEFAULT_FORMULA_CONFIG)) as FormulaConfig;
+}
+
+function mergeFormulaConfig(remote: Partial<FormulaConfig> | undefined): FormulaConfig {
+  const merged = cloneDefaultFormula();
+  if (!remote || typeof remote !== "object") return merged;
+
+  if (remote.stitchingPackaging && typeof remote.stitchingPackaging === "object") {
+    (["ONLY BEDSHEET", "SINGLE PILLOW COVER", "DUVET COVER"] as ProductCalcKey[]).forEach((prod) => {
+      const entry = remote.stitchingPackaging?.[prod];
+      if (entry && typeof entry === "object") {
+        if (typeof entry.stitching === "number" && Number.isFinite(entry.stitching) && entry.stitching >= 0) {
+          merged.stitchingPackaging[prod].stitching = entry.stitching;
+        }
+        if (typeof entry.packaging === "number" && Number.isFinite(entry.packaging) && entry.packaging >= 0) {
+          merged.stitchingPackaging[prod].packaging = entry.packaging;
+        }
+      }
+    });
+  }
+
+  const numKeys: (keyof Omit<FormulaConfig, "stitchingPackaging" | "roundingMode">)[] = [
+    "overheadPct",
+    "marginDivisor",
+    "gstPct",
+    "movThreshold",
+    "samplingPremiumPct",
+    "bulkTier1Min",
+    "bulkTier1Pct",
+    "bulkTier2Min",
+    "bulkTier2Pct",
+  ];
+  numKeys.forEach((k) => {
+    const v = remote[k];
+    if (typeof v === "number" && Number.isFinite(v) && v >= 0) {
+      merged[k] = v;
+    }
+  });
+
+  if (merged.marginDivisor <= 0 || merged.marginDivisor > 1) {
+    merged.marginDivisor = DEFAULT_FORMULA_CONFIG.marginDivisor;
+  }
+
+  const mode = remote.roundingMode as RoundingMode | undefined;
+  if (mode === "ceil" || mode === "round1" || mode === "round5") {
+    merged.roundingMode = mode;
+  }
+
+  return merged;
+}
+
+export function subscribeToFormulaConfig(
+  onUpdate: (config: FormulaConfig, updatedAt: Date | null) => void,
+  onError?: (err: Error) => void
+): () => void {
+  return onSnapshot(
+    FORMULA_CONFIG_DOC,
+    (snap) => {
+      if (!snap.exists()) {
+        onUpdate(cloneDefaultFormula(), null);
+        return;
+      }
+      const data = snap.data() as Partial<FormulaConfig> & { updatedAt?: Timestamp };
+      const updatedAt = data.updatedAt instanceof Timestamp ? data.updatedAt.toDate() : null;
+      onUpdate(mergeFormulaConfig(data), updatedAt);
+    },
+    (err) => {
+      if (onError) onError(err);
+    }
+  );
+}
+
+export async function saveFormulaConfig(
+  nextConfigInput: FormulaConfig,
+  note = ""
+): Promise<FormulaConfig> {
+  const clean = mergeFormulaConfig(nextConfigInput);
+  await setDoc(FORMULA_CONFIG_DOC, {
+    ...clean,
+    updatedAt: serverTimestamp(),
+  });
+
+  // Log a summary audit entry when formula config changes
+  const cleanNote = note.trim() || "Formula & slab configuration updated";
+  await addDoc(PRICE_HISTORY_COL, {
+    fabricKey: "FORMULA ENGINE",
+    shade: "TRANSPORT",
+    oldPrice: clean.overheadPct,
+    newPrice: clean.marginDivisor,
+    delta: 0,
+    note: `${cleanNote} (OH ${clean.overheadPct}%, Div ${clean.marginDivisor}, GST ${clean.gstPct}%, MOV ₹${clean.movThreshold})`,
+    changedAt: serverTimestamp(),
+  });
+
+  return clean;
+}
 
 function cloneDefaultRates(): FabricRatesMap {
   return JSON.parse(JSON.stringify(DEFAULT_FABRIC_RATES)) as FabricRatesMap;
