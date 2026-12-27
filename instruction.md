@@ -9,7 +9,8 @@
 - **Brand:** Roost — *Hotel Luxury by House of Owlet*
 - **Repository:** https://github.com/dhyanivj/roost.git (branch `main`)
 - **Product Domain:** B2B wholesale supply of **Pure White 100% Cotton Hotel Linen**
-- **Tech Stack:** Zero-build static **HTML + CSS + Vanilla JavaScript** (`index.html`, `styles.css`, `app.js`)
+- **Tech Stack:** **Next.js 15 (App Router) + React 19 + TypeScript + Firebase Firestore + jsPDF**
+- **Firebase Project:** `roost-rate` (`328600982161`), Web App `roost-rate-web` (`1:328600982161:web:23d947592e6c036dc4e530`), Firestore `(default)` in `nam5`.
 - **UI & Visual Direction:**
   - Light theme, **pure black-and-white** (`#FFFFFF` / `#FAFAFA` surfaces, `#000000` ink and primary buttons, `1px solid #EAEAEA` hairline borders)
   - Vercel-inspired minimalist typography and layout (`Inter` + `JetBrains Mono` + Google Noto Sans regional script fonts)
@@ -21,21 +22,20 @@
 
 | File | Purpose |
 | :--- | :--- |
-| `index.html` | Semantic page structure: sticky centered header, hero banner, wholesale/sampling tier cards, bilingual Terms & Conditions, 5-tab configurator (Bedsheet open by default), and multi-item Quotation List. |
-| `styles.css` | Pure black-and-white Vercel-inspired light theme, responsive CSS Grid/Flexbox rules, typography, form controls, and print-clean table styling. |
-| `app.js` | `WHATSAPP_NUMBER` config, `TERMS_TRANSLATIONS` (6 Indian languages), `CATALOG` specs & base pricing, tier calculation logic (`calculateTier`), DOM state management, Quotation Bag, and `wa.me` link generation. |
+| `package.json` | Dependencies (`next`, `react`, `react-dom`, `firebase`, `jspdf`, `typescript`) and scripts (`dev`, `build`, `start`, `lint`). |
+| `src/app/layout.tsx` | Root Next.js layout with Google Fonts (`Inter`, `JetBrains Mono`, Noto Sans scripts) and Open Graph / Twitter / SEO metadata. |
+| `src/app/globals.css` | Full warm hospitality styling (ivory `#fcfaf7`, Roost espresso `#5c3419`, WhatsApp green `#16a34a`, amber `#b45309`), responsive mobile rules, and `/admin` styles. |
+| `src/app/page.tsx` | Main catalog route (`/`) rendering `RoostCatalogApp` inside `<Suspense>`. |
+| `src/components/RoostCatalogApp.tsx` | Full interactive catalog UI, live Firestore `onSnapshot` rate subscription, Quotation List (`localStorage` + `?q=` share links + inline qty editing), PDF export, and WhatsApp links. |
+| `src/app/admin/page.tsx` | Admin portal (`/admin`) with Firebase passcode login, 7-row `WHITE` fabric rate editor, live Super King GLR impact preview, passcode updater, and real-time `priceHistory` audit log. |
+| `src/lib/firebase.ts` | Firebase Web SDK initialization targeting `roost-rate` (`.env.local` + safe fallback). |
+| `src/lib/linenData.ts` | Shared types, `PRODUCT_CONFIG`, `DEFAULT_FABRIC_RATES`, `MTR_REQUIREMENT`, `calculateProductRate`, `CATALOG`, `TERMS_TRANSLATIONS`, and formatting helpers. |
+| `src/lib/ratesService.ts` | Firestore CRUD, `verifyAdminPasscode`, `saveWhiteFabricRates` (batched update + immutable `priceHistory` entries), and real-time subscriptions. |
+| `src/lib/pdfExport.ts` | `downloadQuotationPdf()` using `jspdf` npm package. |
+| `firebase.json` / `firestore.rules` | Firebase project config and Firestore security rules (public read for `config/fabricRates` & `priceHistory`, append-only `priceHistory` creates). |
+| `public/assets/*` | Static images served at `/assets/...` (`logo.png`, `banner-linen.jpg`, `white-bedsheet.jpg`, `stripe-bedsheet.jpg`, `pillow-cover.jpg`, `duvet.jpg`, `duvet-cover.jpg`, `pillow.jpg`). |
 | `instruction.md` | Living project documentation & knowledge base for agents. |
-| `assets/logo.png` | Official Roost (*Hotel Luxury by House of Owlet*) logo used in the centered header and page favicon. |
-| `assets/banner-linen.jpg` | Hero banner photograph (16:9 minimalist pure white hotel bed). |
-| `assets/white-bedsheet.jpg` | Real studio bedroom photo for **Bedsheet** (`Plain` style, default category image). |
-| `assets/stripe-bedsheet.jpg` | Real studio bedroom photo for **Bedsheet** (`1cm Satin Stripe` style, switches dynamically on Style selection). |
-| `assets/bedsheet.jpg` | Earlier generated bedsheet stack photo (kept in `assets/`). |
-| `assets/pillow-cover.jpg` | Studio product photo for **Pillow Cover**. |
-| `assets/duvet.jpg` | Studio product photo for **Comforter / Duvet**. |
-| `assets/duvet-cover.jpg` | Studio product photo for **Duvet Cover**. |
-| `assets/pillow.jpg` | Studio product photo for **Pillow**. |
-| `WhatsApp Image 2026-12-13 at 5.40.30 PM.jpeg` | Original handwritten wireframe & commercial tier notes (page layout, MOV/discounts, sampling rule, T&C split, 5 product tabs). |
-| `WhatsApp Image 2026-12-13 at 5.40.46 PM.jpeg` | Original handwritten product form & Bedsheet size spec sheet (Vardhman/Pashupati cotton stitching, TC/Style/Size/Cost/+5% GST, 5 bedsheet sizes). |
+| `core-fabric-price&logic.md` | Production formula & lookup tables specification. |
 
 ---
 
@@ -183,3 +183,17 @@ All products share **Color: Pure White** and heavy-duty stitching using **100% c
 - **2026-12-27 (Production GLR Pricing Formula & Meterage Table):**
   - Integrated `PRODUCT_CONFIG`, `FABRIC_RATES` (`210/300/400 TC` × `PLAIN / STRIPE 1CM / STRIPE 2CM` across `WHITE / LIGHT / MEDIUM / DARK`), `MTR_REQUIREMENT`, and `calculateProductRate()` (`baseCost = fabric + stitching + packaging`, `overhead = baseCost * 1.075`, `glr = Math.ceil(overhead / 0.95)`) into `app.js` for **Bedsheet** (`ONLY BEDSHEET`), **Pillow Cover** (`SINGLE PILLOW COVER`), and **Duvet Cover** (`DUVET COVER`) using `WHITE` shade by default.
   - Added `syncAvailableStyles()` so invalid TC/Style combos (e.g., `210 TC STRIPE 2CM`, `400 TC STRIPE 2CM`) are filtered dynamically. Updated `"From ₹..."` card labels in `index.html`.
+- **2026-12-27 (Next.js Migration + Firebase Backend + `/admin` Portal):**
+  - Migrated the entire static HTML/CSS/JS app into **Next.js 15 (App Router) + React 19 + TypeScript** (`src/app/`, `src/components/`, `src/lib/`, `public/assets/`) while preserving the exact UI, warm hospitality color palette, micro-animations, PDF export (`jspdf`), WhatsApp integration, and shareable quotation logic.
+  - Connected Firebase project `roost-rate` (`roost-rate-web` app), initialized and deployed Firestore rules (`firestore.rules`), and seeded `config/fabricRates` and `config/adminAuth` (initial passcode: `ROOST2026`).
+  - Built `/admin` (`src/app/admin/page.tsx`) with passcode login against Firebase `config/adminAuth`, live editor for the 7 `WHITE` fabric rates (`210 TC PLAIN` 193, `300 TC PLAIN` 233, `400 TC PLAIN` 289, `210 TC STRIPE 1CM` 177, `300 TC STRIPE 1CM` 235, `400 TC STRIPE 1CM` 295, `300 TC STRIPE 2CM` 239), real-time sync to `/` via `onSnapshot`, passcode management, and an immutable `priceHistory` audit trail. Removed obsolete root `index.html`, `styles.css`, and `app.js`.
+- **2026-12-27 (Refined `/admin` Passcode Login UI):**
+  - Removed internal Firestore collection/document references from `/admin` UI copy and upgraded the `/admin` login card with a centered lock badge, show/hide passcode toggle, and Roost Espresso `.btn-brand` submit styling.
+- **2026-12-27 (Removed Load Sheet Defaults Button):**
+  - Removed the **Load Sheet Defaults** button and `handleResetDefaults` from `src/app/admin/page.tsx`.
+- **2026-12-27 (PDF Lead Capture Modal, Inquiries Tab & Image Compression):**
+  - Compressed `white-bedsheet.jpg` (`15.8 MB` -> `266 KB`) and `stripe-bedsheet.jpg` (`19.0 MB` -> `212 KB`) in `public/assets/` and `assets/`.
+  - Added a buyer details popup modal in `RoostCatalogApp.tsx` (Name / Property, Phone, City) triggered before single or combined PDF downloads, saving leads to Firestore `inquiries` (`saveInquiry`) and embedding `Prepared For` details into the generated PDF (`pdfExport.ts`).
+  - Updated `firestore.rules` (deployed to `roost-rate`) and added an **Inquiries / Leads** tab in `src/app/admin/page.tsx` with clickable WhatsApp phone links.
+- **2026-12-27 (Clearer Sampling / Tier Cost Breakdown Copy):**
+  - Updated `calculateTier()` (`linenData.ts`) and `getTierProgressInfo()` (`RoostCatalogApp.tsx`) to eliminate repetitive "Sampling" wording (`Sample Order · Free Shipping` badge, `Small Order Fee (+15%)` amber-highlighted line item, and `Add ₹... more for Wholesale Rate (saves 15% fee)` progress bar). Added `.adj-fee` / `.adj-discount` colors in `globals.css`.

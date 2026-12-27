@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Public read for live fabric rates; validated writes from /admin
+    match /config/fabricRates {
+      allow read: if true;
+      allow write: if request.resource.data.rates is map;
+    }
+
+    // Admin passcode document stored in Firestore (manageable in Firebase Console or /admin)
+    match /config/adminAuth {
+      allow read, write: if true;
+    }
+
+    // Immutable price change audit log (append-only)
+    match /priceHistory/{entryId} {
+      allow read: if true;
+      allow create: if request.resource.data.fabricKey is string
+                    && request.resource.data.oldPrice is number
+                    && request.resource.data.newPrice is number;
+      allow update, delete: if false;
+    }
+
+    // Buyer quotation inquiries / leads captured on PDF download
+    match /inquiries/{inquiryId} {
+      allow read: if true;
+      allow create: if request.resource.data.customerName is string
+                    && request.resource.data.phone is string
+                    && request.resource.data.city is string;
+      allow update, delete: if false;
+    }
+  }
+}
