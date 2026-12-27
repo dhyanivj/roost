@@ -191,18 +191,27 @@ export default function RoostCatalogApp() {
     const minDelay = new Promise((resolve) => setTimeout(resolve, 650));
 
     try {
+      const leadPayload = {
+        customerName: cleanName,
+        phone: cleanPhone,
+        city: cleanCity,
+        quoteType: pendingPdf.modeLabel,
+        items: itemSummaries,
+        baseSubtotal,
+        tierBadge: quoteTier.badge,
+        grandTotal: quoteTotal,
+      };
+
       await Promise.all([
-        saveInquiry({
-          customerName: cleanName,
-          phone: cleanPhone,
-          city: cleanCity,
-          quoteType: pendingPdf.modeLabel,
-          items: itemSummaries,
-          baseSubtotal,
-          tierBadge: quoteTier.badge,
-          grandTotal: quoteTotal,
-        }).catch(() => {
+        saveInquiry(leadPayload).catch(() => {
           // Do not block PDF download if network/Firestore is momentarily unreachable
+        }),
+        fetch("/api/notify-lead", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(leadPayload),
+        }).catch(() => {
+          // Do not block PDF download if email notification is unavailable
         }),
         minDelay,
       ]);

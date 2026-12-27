@@ -204,3 +204,5 @@ All products share **Color: Pure White** and heavy-duty stitching using **100% c
   - Added color-coded status dropdowns, a status filter, and inline editable discussion note inputs with **Save** button (and Enter-to-save) in `src/app/admin/page.tsx`.
 - **2026-12-27 (Wider Quotation Summary Box & WhatsApp Icon):**
   - Widened `.quote-totals-block` in `globals.css` (`minmax(430px, 490px)`) with `white-space: nowrap` on action buttons so **Download PDF**, **Copy Quote Link**, and **Talk to Agent with Full Quotation on WhatsApp** sit cleanly on single lines. Added the WhatsApp SVG icon and `.adj-fee`/`.adj-discount` coloring in `RoostCatalogApp.tsx`.
+- **2026-12-27 (Email Lead Notifications via `/api/notify-lead`):**
+  - Added Next.js API route `src/app/api/notify-lead/route.ts` using `nodemailer` (Hostinger SMTP `smtp.hostinger.com:465`, sender `roost@houseofowlet.com` → recipient `enquiry@houseofowlet.in` in `.env.local`) and wired `RoostCatalogApp.tsx` to fire an instant email alert whenever a buyer submits a quotation PDF lead.
