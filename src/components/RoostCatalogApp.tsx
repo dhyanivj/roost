@@ -437,6 +437,9 @@ export default function RoostCatalogApp() {
     setQty(nextQty);
     setQtyRaw(String(nextQty));
     tabRefs.current[targetProd.id]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    setTimeout(() => {
+      document.querySelector(".category-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
   }
 
   function handleThreadChange(nextIdx: number) {

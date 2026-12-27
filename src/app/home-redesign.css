@@ -548,7 +548,9 @@
    ========================================================= */
 .home-redesign .category-tabs {
   gap: 14px;
-  margin-bottom: 28px;
+  margin-bottom: 24px;
+  align-items: flex-start;
+  scroll-margin-top: 84px;
 }
 
 .home-redesign .cat-tab {
@@ -583,12 +585,15 @@
 }
 
 .home-redesign .cat-card-thumb {
+  position: relative;
+  flex-shrink: 0;
   aspect-ratio: 16 / 10;
   border-bottom: 1px solid #e5ebe8;
 }
 
 .home-redesign .cat-card-body {
-  padding: 12px 14px;
+  padding: 9px 12px 10px;
+  gap: 2px;
   background: transparent;
 }
 
@@ -1189,6 +1194,10 @@
     border-bottom: 1px solid #d9e7df;
   }
 
+  .home-redesign .category-tabs {
+    scroll-margin-top: 68px;
+  }
+
   .home-redesign .category-tabs .cat-tab {
     flex: 0 0 162px;
   }
@@ -1244,8 +1253,9 @@
   box-shadow: none;
 }
 
-.home-redesign .cat-tab.is-coming-soon .cat-card-thumb {
-  position: relative;
+.home-redesign .cat-tab.is-coming-soon .cat-card-meta {
+  font-size: 10.5px;
+  line-height: 1.25;
 }
 
 .home-redesign .cat-tab.is-coming-soon .cat-card-thumb img {
