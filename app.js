@@ -24,10 +24,6 @@ const TERMS_TRANSLATIONS = {
       {
         label: "जीएसटी (GST):",
         text: "सभी उद्धृत कीमतें 5% GST के बिना हैं; अंतिम बिल पर 5% GST अतिरिक्त लागू होगा।"
-      },
-      {
-        label: "गुणवत्ता एवं सिलाई:",
-        text: "शुद्ध सफेद 100% कॉटन होटल लिनेन, चारों तरफ से 1\" हैवी-ड्यूटी सिलाई और 100% कॉटन धागे (वर्धमान / पशुपति) के साथ।"
       }
     ]
   },
@@ -53,10 +49,6 @@ const TERMS_TRANSLATIONS = {
       {
         label: "जीएसटी (GST):",
         text: "दर्शविलेल्या सर्व किमती 5% GST वगळून आहेत; अंतिम बिलावर 5% GST स्वतंत्र आकारला जाईल."
-      },
-      {
-        label: "गुणवत्ता आणि शिलाई:",
-        text: "शुद्ध पांढरे 100% कॉटन हॉटेल लिनेन, चारही बाजूंनी 1\" हेवी-ड्युटी शिलाई आणि 100% कॉटन धाग्यासह (वर्धमान / पशुपती)."
       }
     ]
   },
@@ -82,10 +74,6 @@ const TERMS_TRANSLATIONS = {
       {
         label: "জিএসটি (GST):",
         text: "সমস্ত উদ্ধৃত মূল্য 5% GST ব্যতীত; চূড়ান্ত বিলে 5% GST অতিরিক্ত যোগ হবে।"
-      },
-      {
-        label: "মান ও সেলাই:",
-        text: "খাঁটি সাদা 100% কটন হোটেল লিনেন, চারপাশে 1\" হেভি-ডিউটি সেলাই এবং 100% কটন সুতো (বর্ধমান / পশুপতি) দিয়ে তৈরি।"
       }
     ]
   },
@@ -111,10 +99,6 @@ const TERMS_TRANSLATIONS = {
       {
         label: "ಜಿಎಸ್‌ಟಿ (GST):",
         text: "ಎಲ್ಲಾ ದರಗಳು 5% GST ಹೊರತುಪಡಿಸಿ ಇರುತ್ತವೆ; ಅಂತಿಮ ಬಿಲ್‌ನಲ್ಲಿ 5% GST ಹೆಚ್ಚುವರಿಯಾಗಿ ಸೇರಿಸಲಾಗುತ್ತದೆ."
-      },
-      {
-        label: "ಗುಣಮಟ್ಟ ಮತ್ತು ಹೊಲಿಗೆ:",
-        text: "ಶುದ್ಧ ಬಿಳಿ 100% ಕಾಟನ್ ಹೋಟೆಲ್ ಲಿನೆನ್, ನಾಲ್ಕು ಬದಿಗಳಲ್ಲಿ 1\" ಹೆವಿ-ಡ್ಯೂಟಿ ಹೊಲಿಗೆ ಮತ್ತು 100% ಕಾಟನ್ ದಾರದೊಂದಿಗೆ (ವರ್ಧಮಾನ್ / ಪಶುಪತಿ)."
       }
     ]
   },
@@ -140,10 +124,6 @@ const TERMS_TRANSLATIONS = {
       {
         label: "જીએસટી (GST):",
         text: "બધા દર્શાવેલ ભાવ 5% GST સિવાયના છે; અંતિમ બિલમાં 5% GST અલગથી ઉમેરાશે."
-      },
-      {
-        label: "ગુણવત્તા અને સિલાઈ:",
-        text: "શુદ્ધ સફેદ 100% કોટન હોટેલ લિનેન, ચારે બાજુ 1\" હેવી-ડ્યુટી સિલાઈ અને 100% કોટન દોરા (વર્ધમાન / પશુપતિ) સાથે."
       }
     ]
   },
@@ -169,10 +149,6 @@ const TERMS_TRANSLATIONS = {
       {
         label: "ஜிஎஸ்டி (GST):",
         text: "குறிப்பிடப்பட்டுள்ள அனைத்து விலைகளும் 5% GST தவிர்த்தவை; இறுதி பில்லில் 5% GST சேர்க்கப்படும்."
-      },
-      {
-        label: "தரம் மற்றும் தையல்:",
-        text: "தூய வெள்ளை 100% பருத்தி ஹோட்டல் லினன், நான்கு பக்கங்களிலும் 1\" ஹெவி-டியூட்டி தையல் மற்றும் 100% பருத்தி நூலுடன் (வர்தமான் / பசுபதி)."
       }
     ]
   }
@@ -337,7 +313,6 @@ const productImage = document.getElementById("product-image");
 const photoCategoryLabel = document.getElementById("photo-category-label");
 const photoSizeLabel = document.getElementById("photo-size-label");
 const photoSpecLabel = document.getElementById("photo-spec-label");
-const sizeRefGrid = document.getElementById("size-ref-grid");
 
 const formSkuTag = document.getElementById("form-sku-tag");
 const formTitle = document.getElementById("form-title");
@@ -514,27 +489,7 @@ function loadCategory(categoryKey) {
 
   inputQty.value = String(cat.defaultQty);
 
-  renderSizeReferenceGrid();
   updateConfiguratorCost();
-}
-
-function renderSizeReferenceGrid() {
-  const cat = CATALOG[activeCategory];
-  const selectedSizeIdx = Number(selectSize.value) || 0;
-  sizeRefGrid.innerHTML = "";
-
-  cat.sizes.forEach((sz, idx) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "size-ref-item" + (idx === selectedSizeIdx ? " active" : "");
-    btn.innerHTML = `<span>${sz.name}</span><span class="mono">${sz.dims}</span>`;
-    btn.addEventListener("click", () => {
-      selectSize.value = String(idx);
-      renderSizeReferenceGrid();
-      updateConfiguratorCost();
-    });
-    sizeRefGrid.appendChild(btn);
-  });
 }
 
 function getCurrentSelection() {
@@ -722,10 +677,7 @@ categoryTabs.forEach((tab) => {
 
 selectThread.addEventListener("change", updateConfiguratorCost);
 selectStyle.addEventListener("change", updateConfiguratorCost);
-selectSize.addEventListener("change", () => {
-  renderSizeReferenceGrid();
-  updateConfiguratorCost();
-});
+selectSize.addEventListener("change", updateConfiguratorCost);
 
 inputQty.addEventListener("input", updateConfiguratorCost);
 inputQty.addEventListener("blur", () => {

@@ -163,3 +163,9 @@ All products share **Color: Pure White** and heavy-duty stitching using **100% c
   - Updated `styles.css` for the updated `600×225` horizontal `assets/logo.png` lockup (`--header-h: 89px` / `.brand-logo` `68px` on desktop; `--header-h: 69px` / `.brand-logo` `48px` with `grid-template-columns: auto 1fr auto` on mobile `≤640px`).
 - **2026-12-13 (Social Share & SEO Meta Tags):**
   - Added SEO meta tags, Open Graph (`og:*` for WhatsApp/LinkedIn/Facebook), Twitter/X `summary_large_image` card, `apple-touch-icon`, and Schema.org JSON-LD in `index.html` using `https://dhyanivj.github.io/roost/` and `assets/banner-linen.jpg` (`1344×756`). Update those URLs if hosting on a custom domain.
+- **2026-12-27 (Removed 6th Terms Point Across All Locales):**
+  - Removed the 6th Terms & Conditions item ("Specification & Stitching...") from English in `index.html` and from all 6 regional translations (`hi`, `mr`, `bn`, `kn`, `gu`, `ta`) in `TERMS_TRANSLATIONS` in `app.js`.
+- **2026-12-27 (Warm Hospitality Color Palette):**
+  - Replaced the monochrome black-and-white palette in `styles.css` with Roost's warm hospitality palette: warm ivory background (`#fcfaf7`), Roost Espresso brand accent (`#5c3419` for active category cards, size pills, cost box, and totals), WhatsApp/Botanical Green (`#16a34a` / `#15803d` for WhatsApp CTAs, Pure White verified checkmark, "Made to Spec", and wholesale met badges), and warm Amber (`#b45309` on `#fffbeb` for the Sampling `< ₹50,000` tier). Removed `grayscale(100%)` from all product and banner images so photos render in natural color.
+- **2026-12-27 (Removed Standard Size Reference Box):**
+  - Removed `#size-reference-box` / `renderSizeReferenceGrid()` from `index.html`, `app.js`, and `styles.css` to keep size selection solely in the `#spec-size` form dropdown.
